@@ -7,6 +7,7 @@ import com.delta.aeria_nexus_prototype.data.identity.AlmacenDeInvitacion
 import com.delta.aeria_nexus_prototype.data.identity.SesionBackend
 import java.io.File
 import java.net.HttpURLConnection
+import kotlinx.coroutines.flow.first
 
 private const val TAG = "FalconUploadCfg"
 
@@ -93,6 +94,11 @@ class UploadConfig(
      * fichero: el backend rechaza cualquier cosa que no haya emitido el mismo.
      */
     fun token(): String? = sesion.token()
+
+    /** Espera a que haya [token]. La sesion restringida de un suspendido no cuenta. */
+    suspend fun esperarToken() {
+        sesion.actual.first { token() != null }
+    }
 
     /** Para los avisos de SOS, que un agente suspendido tambien puede mandar. */
     fun tokenParaSos(): String? = sesion.tokenParaSos()

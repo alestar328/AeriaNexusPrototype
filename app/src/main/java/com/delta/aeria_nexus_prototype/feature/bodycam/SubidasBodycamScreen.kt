@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.delta.aeria_nexus_prototype.data.AccionDeSubida
+import com.delta.aeria_nexus_prototype.data.LineasDeSubida
+import com.delta.aeria_nexus_prototype.data.ListaDeSubidas
+import com.delta.aeria_nexus_prototype.data.ProgresoDeSubida
+import com.delta.aeria_nexus_prototype.data.OrdenDeSubida
 import com.delta.aeria_nexus_prototype.data.SubidaDeEvidencia
 import com.delta.aeria_nexus_prototype.ui.components.CardSurface
 import com.delta.aeria_nexus_prototype.ui.theme.AmarilloAviso
@@ -58,30 +64,11 @@ fun SubidasBodycamScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    uiState.confirmando?.let { id ->
-        AlertDialog(
-            onDismissRequest = viewModel::cerrarConfirmacion,
-            containerColor = Superficie,
-            title = { Text("Cancel upload?", color = Color.White) },
-            text = {
-                Text(
-                    "$id stops uploading and leaves the retry queue.\n\n" +
-                        "The video stays on the camera. You can queue it again later " +
-                        "and it will resume where it left off.",
-                    color = TextoSecundario,
-                    fontSize = 13.sp,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmarCancelacion) {
-                    Text("CANCEL UPLOAD", color = RojoCritico, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cerrarConfirmacion) {
-                    Text("KEEP UPLOADING", color = TextoSecundario)
-                }
-            },
+    uiState.confirmando?.let { orden ->
+        DialogoDeConfirmacion(
+            orden = orden,
+            onConfirmar = { viewModel.confirmar(orden) },
+            onCerrar = viewModel::cerrarConfirmacion,
         )
     }
 
@@ -104,21 +91,71 @@ fun SubidasBodycamScreen(
             }
         }
 
+        val lista = uiState.lista
         when {
             !uiState.conectada -> Aviso("Bodycam not connected. Connect it to see its uploads.")
-            uiState.subidas.isEmpty() && uiState.cargando -> Aviso("Asking the camera…")
-            uiState.subidas.isEmpty() -> Aviso("No evidence on this camera.")
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(uiState.subidas, key = { it.id }) { subida ->
-                    FilaDeSubida(
-                        subida = subida,
-                        onCancelar = { viewModel.pedirConfirmacion(subida.id) },
-                        onReanudar = { viewModel.reanudar(subida.id) },
-                    )
-                }
-            }
+            lista == null && uiState.cargando -> Aviso("Asking the camera…")
+            lista == null -> Aviso("The camera has not sent its list yet. Tap REFRESH to ask again.")
+            lista.subidas.isEmpty() -> Aviso("No evidence on this camera.")
+            else -> FilasDeSubidas(
+                lista = lista,
+                onAccion = { incidente, accion -> viewModel.pedirConfirmacion(lista, incidente, accion) },
+            )
         }
     }
+}
+
+@Composable
+private fun FilasDeSubidas(lista: ListaDeSubidas, onAccion: (String, AccionDeSubida) -> Unit) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(lista.subidas, key = { it.id }) { subida ->
+            FilaDeSubida(
+                subida = subida,
+                onCancelar = { onAccion(subida.id, AccionDeSubida.CANCELAR) },
+                onReanudar = { onAccion(subida.id, AccionDeSubida.REANUDAR) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DialogoDeConfirmacion(orden: OrdenDeSubida, onConfirmar: () -> Unit, onCerrar: () -> Unit) {
+    val esCancelar = orden.accion == AccionDeSubida.CANCELAR
+    val explicacion = if (esCancelar) {
+        "It stops uploading and leaves the retry queue.\n\n" +
+            "The video stays on the camera. You can queue it again later " +
+            "and it will resume where it left off."
+    } else {
+        // No se dice que no se haya enviado nada: con una unidad antigua, o tras
+        // cancelar, la transcripcion puede haberse subido ya.
+        "The camera will upload the video and its transcript when they are ready."
+    }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        containerColor = Superficie,
+        title = { Text(if (esCancelar) "Cancel upload?" else "Queue again?", color = Color.White) },
+        text = {
+            Text(
+                "Camera: ${orden.camara}\nIncident: ${orden.incidente}\n\n$explicacion",
+                color = TextoSecundario,
+                fontSize = 14.sp,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirmar) {
+                Text(
+                    text = if (esCancelar) "CANCEL UPLOAD" else "QUEUE AGAIN",
+                    color = if (esCancelar) RojoCritico else AzulClaro,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCerrar) {
+                Text(if (esCancelar) "KEEP UPLOADING" else "NOT NOW", color = TextoSecundario)
+            }
+        },
+    )
 }
 
 @Composable
@@ -183,9 +220,11 @@ private fun FilaDeSubida(
 ) {
     // Tres estados y no dos: cancelado no es lo mismo que pendiente, y mezclarlos
     // haria pensar que la evidencia se perdio cuando sigue en la camara.
+    val progreso = subida.progreso
     val (color, etiqueta) = when {
         subida.entregada -> VerdeOk to "DELIVERED"
         subida.cancelada -> AmarilloAviso to "CANCELLED"
+        progreso != null -> colorYEtiqueta(progreso)
         else -> AzulClaro to "PENDING"
     }
 
@@ -209,6 +248,7 @@ private fun FilaDeSubida(
                 ) {
                     Text(text = etiqueta, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
+                if (progreso != null && !subida.entregada) DetalleDeProgreso(progreso, color)
             }
             when {
                 // Lo entregado no ofrece nada: ya esta en Nexus y no hay vuelta atras.
@@ -221,5 +261,36 @@ private fun FilaDeSubida(
                 }
             }
         }
+    }
+}
+
+// El color nunca va solo: la etiqueta dice el estado con palabras.
+private fun colorYEtiqueta(progreso: ProgresoDeSubida): Pair<Color, String> = when (progreso.estado) {
+    LineasDeSubida.SUBIENDO -> AzulClaro to "UPLOADING ${progreso.porcentaje}%"
+    LineasDeSubida.REINTENTANDO -> AmarilloAviso to "RETRYING"
+    LineasDeSubida.EN_PAUSA -> AmarilloAviso to "PAUSED"
+    LineasDeSubida.RECHAZADA -> RojoCritico to "REJECTED"
+    LineasDeSubida.FALLIDA -> RojoCritico to "NOT UPLOADED"
+    else -> AzulClaro to "PENDING"
+}
+
+@Composable
+private fun DetalleDeProgreso(progreso: ProgresoDeSubida, color: Color) {
+    if (progreso.estado == LineasDeSubida.SUBIENDO) {
+        Spacer(Modifier.size(6.dp))
+        LinearProgressIndicator(
+            progress = { progreso.porcentaje / 100f },
+            modifier = Modifier.fillMaxWidth(),
+            color = color,
+        )
+    }
+    val motivo = LineasDeSubida.textoDelMotivo(progreso.estado, progreso.motivo)
+    val detalle = when (progreso.estado) {
+        LineasDeSubida.FALLIDA, LineasDeSubida.RECHAZADA -> "$motivo. The video stays on the camera.".trimStart('.', ' ')
+        else -> motivo
+    }
+    if (detalle.isNotEmpty()) {
+        Spacer(Modifier.size(4.dp))
+        Text(text = detalle, color = TextoSecundario, fontSize = 14.sp)
     }
 }

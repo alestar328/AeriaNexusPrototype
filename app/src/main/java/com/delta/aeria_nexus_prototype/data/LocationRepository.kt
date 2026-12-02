@@ -42,11 +42,17 @@ class LocationRepository(private val context: Context) {
     private val locationManager =
         context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    /** Posiciones GPS en tiempo real. Emite tambien la ultima conocida al iniciar. */
+    /**
+     * Posiciones GPS en tiempo real. Emite tambien la ultima conocida al iniciar.
+     * Por defecto, cada segundo o 5 metros (el mapa); el latido de presencia pide menos.
+     */
     @SuppressLint("MissingPermission")
-    fun locationUpdates(): Flow<Location> = callbackFlow {
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000L)
-            .setMinUpdateDistanceMeters(5f)
+    fun locationUpdates(
+        intervaloMillis: Long = 1_000L,
+        distanciaMinimaM: Float = 5f,
+    ): Flow<Location> = callbackFlow {
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervaloMillis)
+            .setMinUpdateDistanceMeters(distanciaMinimaM)
             .build()
 
         val callback = object : LocationCallback() {

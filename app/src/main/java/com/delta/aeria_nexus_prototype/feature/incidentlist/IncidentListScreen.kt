@@ -61,6 +61,7 @@ import com.delta.aeria_nexus_prototype.ui.theme.TextoTerciario
 fun IncidentListScreen(
     viewModel: IncidentListViewModel,
     onOpenIncident: (String) -> Unit,
+    onOpenBodycamIncident: (String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -75,13 +76,20 @@ fun IncidentListScreen(
         FilterTabs(selected = uiState.filter, onFilterChange = viewModel::onFilterChange)
         Spacer(Modifier.height(16.dp))
 
-        if (uiState.incidents.isEmpty()) {
-            EmptyListMessage()
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(uiState.incidents, key = { it.id }) { incidente ->
-                    IncidentCard(incident = incidente, onClick = { onOpenIncident(incidente.id) })
-                }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item(key = "bodycam") {
+                SeccionBodycam(
+                    incidentes = uiState.bodycam,
+                    sinRespuesta = uiState.bodycamSinRespuesta,
+                    onRefrescar = viewModel::refrescarBodycam,
+                    onAbrir = onOpenBodycamIncident,
+                )
+            }
+            if (uiState.incidents.isEmpty()) {
+                item(key = "vacio") { EmptyListMessage() }
+            }
+            items(uiState.incidents, key = { it.id }) { incidente ->
+                IncidentCard(incident = incidente, onClick = { onOpenIncident(incidente.id) })
             }
         }
     }

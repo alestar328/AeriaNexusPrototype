@@ -23,6 +23,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,15 +33,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Unica puerta de acceso a datos de la app. Los incidents que crea el agente
- * se guardan en Room; el resto siguen siendo datos de ejemplo en memoria.
+ * se guardan en Room; el informe de cada uno lo redacta AeriaOne.
  */
 class IncidentRepository(
     private val incidentDao: IncidentDao,
     private val ubicacion: LocationRepository,
     private val perfilDelAgente: PerfilDelAgente,
+    private val informeBackend: InformeBackend,
 ) {
 
     // Vive lo mismo que la app (el repositorio es unico), por eso no hace
@@ -53,7 +56,9 @@ class IncidentRepository(
      * en el sello de la evidencia (evidence-seal.md §5).
      */
     fun agenteDeLaSesion(): PerfilRecibido = perfilDelAgente.actual() ?: PerfilRecibido("", "", "", "")
-    val reportIncidents: List<ReportIncident> = ReportSampleData.incidents
+
+    // Solo en memoria: lo aprobado en el borrador, para el formulario RMS que viene despues.
+    private val informesAprobados = ConcurrentHashMap<String, ReportIncident>()
 
     // Lista de incidentes del agente: solo lo guardado en Room, mas recientes
     // arriba. Observable para que la pestana Incidents se actualice sola.
@@ -76,8 +81,19 @@ class IncidentRepository(
     fun findOfficerIncident(id: String): OfficerIncident? =
         _officerIncidents.value.find { it.id == id }
 
-    fun findReportIncident(id: String): ReportIncident? =
-        reportIncidents.find { it.id == id }
+    /** El informe que el agente aprobo en el borrador, con sus cambios. */
+    fun findReportIncident(id: String): ReportIncident? = informesAprobados[id]
+
+    fun guardarInformeAprobado(informe: ReportIncident) {
+        informesAprobados[informe.id] = informe
+    }
+
+    suspend fun pedirInforme(id: String): ResultadoDelInforme =
+        withContext(Dispatchers.IO) { informeBackend.pedir(id) }
+
+    /** Tiene coste si hay evidencia nueva: solo se llama cuando el agente lo pide. */
+    suspend fun generarInforme(id: String): RespuestaDeGenerar =
+        withContext(Dispatchers.IO) { informeBackend.generar(id) }
 
     /**
      * Crea un incidente nuevo, lo deja como activo y devuelve su id.

@@ -24,7 +24,6 @@ data class RmsFormUiState(
     val step: RmsStep = RmsStep.INFORMATION,
     val isEditingNarrative: Boolean = false,
     val narrativeText: String = "",
-    val isRegenerating: Boolean = false,
     val isSubmitting: Boolean = false,
     val submitted: Boolean = false,
 )
@@ -60,16 +59,6 @@ class RmsFormViewModel(
 
     fun onNarrativeChange(text: String) {
         _uiState.update { it.copy(narrativeText = text) }
-    }
-
-    /** Simula la regeneracion de la narrativa por la IA. */
-    fun regenerate() {
-        if (_uiState.value.isRegenerating) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isRegenerating = true) }
-            delay(1_600)
-            _uiState.update { it.copy(isRegenerating = false) }
-        }
     }
 
     /** Envia el reporte al RMS; la pantalla navega a la confirmacion al terminar. */

@@ -62,16 +62,16 @@ private const val TAG = "FalconUpload"
 class EvidenceUploader(
     private val context: Context,
     private val config: UploadConfig,
-    private val sessions: UploadSessions,
+    sessions: UploadSessions,
     private val dao: IncidentDao,
     /**
      * Agente de la credencial instalada ahora mismo, o null si no hay ninguna. Se sella
      * en cada pieza al guardar sus datos, no al subirla (ver [AutoriaDeEvidencia]).
      */
     private val agenteActual: () -> AutoriaDeEvidencia?,
+    private val uploader: ChunkedUploader = ChunkedUploader(config, sessions),
 ) {
 
-    private val uploader = ChunkedUploader(config, sessions)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Proxies subiendo ahora mismo. Al arrancar coinciden la reanudacion y los
@@ -267,7 +267,7 @@ class EvidenceUploader(
      * No toca Room: el proxy comparte evidence_id con su original, y marcar esa fila
      * como entregada por el proxy diria que ha llegado el video cuando no es asi.
      */
-    private suspend fun deliverProxy(fev: File, cipherSha256: String) = withContext(Dispatchers.IO) {
+    internal suspend fun deliverProxy(fev: File, cipherSha256: String) = withContext(Dispatchers.IO) {
         if (!proxiesEnVuelo.add(fev.name)) return@withContext
         try {
             if (isDelivered(fev)) {
@@ -574,7 +574,14 @@ class EvidenceUploader(
         local.optJSONObject("server_receipt")?.let { return it }
         val url = local.optString("session_url").takeIf { it.isNotBlank() && it != "null" } ?: return null
         if (config.token() == null) return null
-        val status = uploader.status(url)
+        val status = try {
+            uploader.status(url)
+        } catch (e: OrigenAjenoException) {
+            // Ya entregada en otro servidor: no se pregunta ni se vuelve a subir, y se
+            // conserva todo (upload-protocol.md §3.1).
+            Log.w(TAG, "${fev.name}: sin pedir el recibo, ${e.message}")
+            return null
+        }
         val recibo = status.receipt ?: return null
         local.put("server_receipt", recibo)
         status.verified?.let { local.put("verified_by_server", it) }

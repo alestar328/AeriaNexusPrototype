@@ -10,6 +10,7 @@ import androidx.core.content.FileProvider
 import com.delta.aeria_nexus_prototype.BuildConfig
 import com.delta.aeria_nexus_prototype.data.crypto.EvidenceCrypto
 import com.delta.aeria_nexus_prototype.data.model.EvidenceType
+import com.delta.aeria_nexus_prototype.data.transcript.TranscripcionEnClaro
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -272,6 +273,8 @@ class LocalEvidenceRepository(private val context: Context) {
         EvidenceCrypto.seal(plain, File(carpeta, plain.name + EvidenceCrypto.EXTENSION), borrarClaro = true)
     }
 
+    private val transcripcionEnClaro = TranscripcionEnClaro()
+
     /**
      * Guarda cifrada una transcripcion que llega de la bodycam en claro por el canal
      * Bluetooth. Va a transcripts/bodycam/, que la subida no mira: esas las sube la
@@ -280,13 +283,16 @@ class LocalEvidenceRepository(private val context: Context) {
     suspend fun sealBodycamTranscript(json: String, nombre: String): EvidenceCrypto.Sealed? =
         withContext(Dispatchers.IO) {
             val carpeta = bodycamTranscriptsDir() ?: return@withContext null
-            val claro = File(carpeta, "$nombre.part")
-            claro.writeText(json, Charsets.UTF_8)
-            val sellada = EvidenceCrypto.seal(claro, File(carpeta, nombre + EvidenceCrypto.EXTENSION), borrarClaro = true)
             // Si el cifrado falla el claro no se queda: se vuelve a pedir a la camara.
-            if (claro.exists()) claro.delete()
-            sellada
+            transcripcionEnClaro.usar(carpeta, nombre, json) { claro ->
+                EvidenceCrypto.seal(claro, File(carpeta, nombre + EvidenceCrypto.EXTENSION), borrarClaro = true)
+            }
         }
+
+    /** Borra las transcripciones de la bodycam que quedaron en claro al morir la app. */
+    suspend fun limpiarTranscripcionesDeBodycam() = withContext(Dispatchers.IO) {
+        bodycamTranscriptsDir()?.let { transcripcionEnClaro.limpiar(it) }
+    }
 
     fun bodycamTranscriptsDir(): File? = privateDir(BODYCAM_TRANSCRIPTS_FOLDER)
 

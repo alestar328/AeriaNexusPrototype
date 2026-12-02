@@ -31,11 +31,12 @@ class TranscripcionesDeBodycam(
     private val pedidas = ConcurrentHashMap.newKeySet<String>()
 
     fun arrancar() {
+        scope.launch { evidencia.limpiarTranscripcionesDeBodycam() }
         scope.launch { bodycam.lineasDeTranscripcion.collect(::atender) }
         // Lo que se hizo con el telefono lejos solo se sabe por la lista de subidas.
         scope.launch {
             bodycam.subidas.collect { lista ->
-                lista.filter { it.transcripcion == "ready" }.forEach { pedirSiFalta(it.id) }
+                lista?.subidas.orEmpty().filter { it.transcripcion == "ready" }.forEach { pedirSiFalta(it.id) }
             }
         }
         scope.launch {

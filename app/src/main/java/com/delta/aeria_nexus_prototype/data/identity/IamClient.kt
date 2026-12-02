@@ -282,6 +282,12 @@ class IamClient(private val config: UploadConfig) {
             tambienVale = HttpURLConnection.HTTP_OK,
             token = token,
         )
+        // Un 200 repite una declaracion ya registrada sin reactivarla: si ya no esta
+        // activa, la atadura no vale y la camara no tendra acceso a Agora con ella.
+        val estado = respuesta.optString("state")
+        if (estado.isNotEmpty() && estado != "active") {
+            throw IamException("Binding no longer active: $estado", codigo = CODIGO_ATADURA_INACTIVA)
+        }
         return respuesta.getString("binding_id")
     }
 
@@ -409,8 +415,14 @@ class IamClient(private val config: UploadConfig) {
         .put("tampering_indicators", JSONArray(postura.indiciosDeManipulacion))
         .put("emulator", postura.esEmulador)
 
-    private companion object {
-        const val TIMEOUT_MILLIS = 15_000
-        const val MAXIMO_MOTIVO = 200
+    companion object {
+        /** El `declaration_id` ya es de otra atadura (409): reenviarlo no cambia nada. */
+        const val CODIGO_DECLARACION_EN_USO = "declaration_id_in_use"
+
+        /** Propio del telefono: el 200 trajo una atadura que ya no esta activa. */
+        const val CODIGO_ATADURA_INACTIVA = "binding_not_active"
+
+        private const val TIMEOUT_MILLIS = 15_000
+        private const val MAXIMO_MOTIVO = 200
     }
 }

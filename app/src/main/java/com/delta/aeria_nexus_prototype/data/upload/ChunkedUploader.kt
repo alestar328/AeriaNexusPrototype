@@ -46,6 +46,9 @@ private const val TAG = "FalconChunk"
 class ChunkedUploader(
     private val config: UploadConfig,
     private val sessions: UploadSessions,
+    // Los tests pasan una conexion falsa y no esperan entre reintentos.
+    private val abrirConexion: (URL) -> HttpURLConnection = ConexionBackend::abrir,
+    private val dormir: (Long) -> Unit = Thread::sleep,
 ) {
 
     /**
@@ -85,6 +88,11 @@ class ChunkedUploader(
         if (!config.enabled()) return Outcome(false, null, null, 0, "subida no configurada")
         if (config.token() == null) return Outcome(false, null, null, 0, SIN_SESION)
 
+        val base = config.baseUrl()
+        if (OrigenDeSubida.resolver(base, base) == null) {
+            return Outcome(false, null, null, 0, "la base_url de subida no es valida")
+        }
+
         val total = file.length()
         val chunk = config.chunkBytes()
         var url = sessions.urlFor(fingerprint, total)
@@ -93,6 +101,7 @@ class ChunkedUploader(
         var offset: Long? = null
         var sent = 0L
         var failures = 0
+        var cambiosDeOrigen = 0
 
         Log.d(TAG, "subiendo ${file.name} (${total / 1024} KB) — ${config.describe()}" +
             if (url != null) " — reanudando sesión existente" else "")
@@ -138,6 +147,21 @@ class ChunkedUploader(
                 failures = 0
                 sessions.touch(fingerprint)
                 onProgress(offset ?: end, total)
+            } catch (e: LocationAjenaException) {
+                // Sin reintentos ahora: cada POST abriria otra sesion en el servidor.
+                // Sale en la siguiente reanudacion.
+                return Outcome(false, null, null, sent, e.message)
+            } catch (e: OrigenAjenoException) {
+                // base_url ha cambiado con la subida en marcha: se empieza en el nuevo.
+                // El tope es aparte porque failures se reinicia con cada bloque.
+                Log.w(TAG, "${file.name}: ${e.message} — se descarta la sesión")
+                sessions.forget(fingerprint)
+                url = null
+                offset = null
+                cambiosDeOrigen++
+                if (cambiosDeOrigen >= MAX_CAMBIOS_DE_ORIGEN) {
+                    return Outcome(false, null, null, sent, e.message)
+                }
             } catch (e: OffsetConflict) {
                 // 409: el servidor está en otro sitio. No hay que esperar —basta con adoptar
                 // su offset—, pero cuenta como fallo: si ese offset no avanza, esto sería un
@@ -163,7 +187,7 @@ class ChunkedUploader(
     /** POST base/ → 201 con la URL de la sesión en `Location`. */
     private fun create(length: Long, metadata: Map<String, String>): String? {
         val base = config.baseUrl()
-        val conn = open(URL(base), "POST").apply {
+        val conn = open(base, "POST").apply {
             setRequestProperty("Upload-Length", length.toString())
             setRequestProperty("Upload-Metadata", encodeMetadata(metadata))
             setFixedLengthStreamingMode(0)
@@ -178,9 +202,8 @@ class ChunkedUploader(
             }
             val location = conn.getHeaderField("Location")
                 ?: throw UploadException("create sin cabecera Location")
-            // Location puede ser relativa —el spec lo permite— y resolverla a mano contra
-            // la base es donde se cuelan los bugs.
-            URL(URL(base), location).toString()
+            // Puede ser relativa o absoluta, pero siempre del origen de la base.
+            OrigenDeSubida.resolver(base, location)?.toString() ?: throw LocationAjenaException()
         } finally {
             conn.disconnect()
         }
@@ -188,7 +211,7 @@ class ChunkedUploader(
 
     /** HEAD sesión → offset del servidor, o -1 si la sesión ya no existe. */
     private fun head(url: String): Long {
-        val conn = open(URL(url), "HEAD")
+        val conn = open(url, "HEAD")
         return try {
             when (val code = conn.responseCode) {
                 200, 204 -> conn.getHeaderField("Upload-Offset")?.toLongOrNull()
@@ -213,9 +236,9 @@ class ChunkedUploader(
      */
     private fun patch(url: String, file: File, offset: Long, length: Long): Long {
         val conn = try {
-            open(URL(url), "PATCH")
+            open(url, "PATCH")
         } catch (_: ProtocolException) {
-            open(URL(url), "POST").apply {
+            open(url, "POST").apply {
                 setRequestProperty("X-HTTP-Method-Override", "PATCH")
             }
         }.apply {
@@ -268,9 +291,12 @@ class ChunkedUploader(
      *
      * Pública porque el recibo puede no llegar con la subida (red, servidor antiguo) y
      * hay que volver a pedirlo más tarde con la URL guardada.
+     *
+     * Con una URL de otro origen lanza [OrigenAjenoException], y no un [Status] vacío:
+     * un Status vacío en plena subida cuenta como entregado.
      */
     fun status(url: String): Status {
-        val conn = open(URL("$url/status"), "GET")
+        val conn = open("$url/status", "GET")
         return try {
             val code = conn.responseCode
             if (code != 200) {
@@ -293,8 +319,13 @@ class ChunkedUploader(
 
     // ── Internos ──────────────────────────────────────────────────────────────
 
-    private fun open(url: URL, method: String): HttpURLConnection =
-        ConexionBackend.abrir(url).apply {
+    /**
+     * Toda petición de subida pasa por aquí. El origen se comprueba antes de abrir la
+     * conexión: a otro servidor no llegan ni el token ni los datos.
+     */
+    private fun open(url: String, method: String): HttpURLConnection {
+        val destino = OrigenDeSubida.resolver(config.baseUrl(), url) ?: throw OrigenAjenoException()
+        return abrirConexion(destino).apply {
             requestMethod = method
             useCaches = false
             instanceFollowRedirects = false
@@ -305,6 +336,7 @@ class ChunkedUploader(
             // contesta 401 y la subida se retoma en la sesion siguiente.
             setRequestProperty("Authorization", "Bearer ${config.token().orEmpty()}")
         }
+    }
 
     /** `Upload-Metadata: clave <valor en base64>, clave <valor en base64>` */
     private fun encodeMetadata(metadata: Map<String, String>): String =
@@ -319,7 +351,7 @@ class ChunkedUploader(
     private fun sleep(failures: Int) {
         val wait = BACKOFF_MILLIS[minOf(failures - 1, BACKOFF_MILLIS.lastIndex).coerceAtLeast(0)]
         try {
-            Thread.sleep(wait)
+            dormir(wait)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         }
@@ -333,6 +365,9 @@ class ChunkedUploader(
 
     private class UploadException(message: String) : Exception(message)
 
+    private class LocationAjenaException :
+        Exception("el servidor devolvió una sesión de otro origen")
+
     private class OffsetConflict(val serverOffset: Long) :
         Exception("el servidor va por $serverOffset")
 
@@ -342,6 +377,9 @@ class ChunkedUploader(
 
         /** Fallos consecutivos tolerados. El contador se reinicia con cada avance. */
         const val MAX_CONSECUTIVE_FAILURES = 6
+
+        /** Veces que se puede descartar la sesión por un cambio de base_url en una subida. */
+        const val MAX_CAMBIOS_DE_ORIGEN = 2
 
         /** Espera entre reintentos; el último valor se repite. */
         val BACKOFF_MILLIS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000)

@@ -55,6 +55,7 @@ object AppContainer {
     lateinit var incidentRepository: IncidentRepository
         private set
     lateinit var locationRepository: LocationRepository
+    lateinit var incidentesDeBodycam: IncidentesDeBodycamRepository
         private set
     lateinit var batteryRepository: BatteryRepository
         private set
@@ -113,6 +114,8 @@ object AppContainer {
         private set
     lateinit var vigilanteDeCaducidad: VigilanteDeCaducidad
         private set
+    lateinit var latidoDePresencia: LatidoDePresencia
+        private set
 
     /** Diario de auditoria local (workflow 61). Lo primero en crearse: todos registran en el. */
     lateinit var auditoria: AuditoriaLocal
@@ -143,7 +146,12 @@ object AppContainer {
         locationRepository = LocationRepository(appContext)
         // Antes que los incidentes: cada uno guarda el nombre y la placa del agente al crearse.
         perfilDelAgente = PerfilDelAgente(appContext)
-        incidentRepository = IncidentRepository(dao, locationRepository, perfilDelAgente)
+        incidentRepository = IncidentRepository(
+            dao,
+            locationRepository,
+            perfilDelAgente,
+            InformeBackend(uploadConfig),
+        )
         // Material que entra de un periferico y todavia no es de ningun incidente.
         rawEvidenceRepository = RawEvidenceRepository(db.rawEvidenceDao(), incidentRepository)
         batteryRepository = BatteryRepository(appContext)
@@ -302,6 +310,11 @@ object AppContainer {
             EvidenceVault.bloquear()
             vaultRepository.clearDecrypted()
         }
+        // Lo hace latir RadioService mientras dure la sesion de turno (presence.md).
+        val directo = DirectoDeSupervision(uploadConfig, bodycamRepository, agoraRepository).also { it.arrancar() }
+        AvisoDeSubidasBodycam(appContext, bodycamRepository, agoraRepository.sosActive).arrancar()
+        incidentesDeBodycam = IncidentesDeBodycamRepository(AnotacionesBackend(uploadConfig), locationRepository)
+        latidoDePresencia = LatidoDePresencia(appContext, uploadConfig, locationRepository, bodycamRepository, directo)
         vigilarCaducidad()
     }
 

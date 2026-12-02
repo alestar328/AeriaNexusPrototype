@@ -2,9 +2,11 @@ package com.delta.aeria_nexus_prototype.feature.bodycam
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.delta.aeria_nexus_prototype.data.AccionDeSubida
 import com.delta.aeria_nexus_prototype.data.BodycamRepository
 import com.delta.aeria_nexus_prototype.data.BodycamState
-import com.delta.aeria_nexus_prototype.data.SubidaDeEvidencia
+import com.delta.aeria_nexus_prototype.data.ListaDeSubidas
+import com.delta.aeria_nexus_prototype.data.OrdenDeSubida
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,10 +17,11 @@ import kotlinx.coroutines.launch
 
 data class SubidasUiState(
     val conectada: Boolean = false,
-    val subidas: List<SubidaDeEvidencia> = emptyList(),
+    // Null hasta que llega la de la conexion en curso. Una lista vacia es otra cosa.
+    val lista: ListaDeSubidas? = null,
     val cargando: Boolean = false,
-    // Incidente cuya cancelacion espera confirmacion del agente.
-    val confirmando: String? = null,
+    // Orden que espera la confirmacion del agente.
+    val confirmando: OrdenDeSubida? = null,
     val feedback: String? = null,
 )
 
@@ -48,6 +51,8 @@ class SubidasBodycamViewModel(
     private val _uiState = MutableStateFlow(SubidasUiState())
     val uiState: StateFlow<SubidasUiState> = _uiState.asStateFlow()
 
+    private val confirmacion = ConfirmacionDeSubidas(_uiState, bodycamRepository::ordenarSubida)
+
     private var feedbackJob: Job? = null
 
     init {
@@ -55,15 +60,13 @@ class SubidasBodycamViewModel(
             bodycamRepository.state.collect { estado ->
                 val conectada = estado == BodycamState.CONNECTED
                 _uiState.update { it.copy(conectada = conectada) }
-                // Al recuperar el enlace la lista que se esta enseñando es de antes
-                // del corte: se vuelve a pedir en cuanto hay por donde preguntar.
+                // La lista se vacia al cortarse el enlace: se vuelve a pedir en
+                // cuanto hay por donde preguntar.
                 if (conectada) refrescar()
             }
         }
         viewModelScope.launch {
-            bodycamRepository.subidas.collect { lista ->
-                _uiState.update { it.copy(subidas = lista, cargando = false) }
-            }
+            bodycamRepository.subidas.collect(confirmacion::alCambiarLista)
         }
         viewModelScope.launch {
             bodycamRepository.commandResponses.collect { respuesta ->
@@ -73,7 +76,7 @@ class SubidasBodycamViewModel(
                         refrescar()
                     }
                     respuesta.startsWith("OK:UPLOAD_RESUME") -> {
-                        mostrar("Upload queued again")
+                        mostrar("Back in the camera's upload queue")
                         refrescar()
                     }
                     respuesta.startsWith("ERROR:") ->
@@ -95,22 +98,12 @@ class SubidasBodycamViewModel(
         }
     }
 
-    /** Cancelar pide confirmacion: es una decision sobre evidencia, no un toggle. */
-    fun pedirConfirmacion(incidentId: String) {
-        _uiState.update { it.copy(confirmando = incidentId) }
-    }
+    fun pedirConfirmacion(lista: ListaDeSubidas, incidente: String, accion: AccionDeSubida) =
+        confirmacion.pedir(lista, incidente, accion)
 
-    fun cerrarConfirmacion() {
-        _uiState.update { it.copy(confirmando = null) }
-    }
+    fun cerrarConfirmacion() = confirmacion.cerrar()
 
-    fun confirmarCancelacion() {
-        val id = _uiState.value.confirmando ?: return
-        cerrarConfirmacion()
-        bodycamRepository.cancelarSubida(id)
-    }
-
-    fun reanudar(incidentId: String) = bodycamRepository.reanudarSubida(incidentId)
+    fun confirmar(orden: OrdenDeSubida) = confirmacion.confirmar(orden)
 
     private fun mostrar(mensaje: String) {
         feedbackJob?.cancel()

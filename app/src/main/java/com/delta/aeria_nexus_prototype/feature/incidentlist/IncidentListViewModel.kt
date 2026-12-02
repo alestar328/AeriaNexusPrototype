@@ -3,6 +3,8 @@ package com.delta.aeria_nexus_prototype.feature.incidentlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.IncidentRepository
+import com.delta.aeria_nexus_prototype.data.IncidenteDeBodycam
+import com.delta.aeria_nexus_prototype.data.IncidentesDeBodycamRepository
 import com.delta.aeria_nexus_prototype.data.model.IncidentStatus
 import com.delta.aeria_nexus_prototype.data.model.OfficerIncident
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,16 +26,27 @@ data class IncidentListUiState(
     val filter: StatusFilter = StatusFilter.ALL,
     val incidents: List<OfficerIncident> = emptyList(),
     val needsReviewCount: Int = 0,
+    // Incidentes que la bodycam subio a Nexus; no estan en Room.
+    val bodycam: List<IncidenteDeBodycam> = emptyList(),
+    val bodycamSinRespuesta: Boolean = false,
 )
 
 class IncidentListViewModel(
     private val repositorio: IncidentRepository,
+    private val bodycam: IncidentesDeBodycamRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(IncidentListUiState())
     val uiState: StateFlow<IncidentListUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            bodycam.lista.collect { lista -> _uiState.update { it.copy(bodycam = lista) } }
+        }
+        viewModelScope.launch {
+            bodycam.sinRespuesta.collect { sin -> _uiState.update { it.copy(bodycamSinRespuesta = sin) } }
+        }
+        refrescarBodycam()
         // La lista del repositorio cambia cuando se cierra un incidente en
         // campo; al observarla, los nuevos aparecen sin salir de la pestana.
         viewModelScope.launch {
@@ -46,6 +59,10 @@ class IncidentListViewModel(
                 }
             }
         }
+    }
+
+    fun refrescarBodycam() {
+        viewModelScope.launch { bodycam.refrescar() }
     }
 
     fun onQueryChange(query: String) {

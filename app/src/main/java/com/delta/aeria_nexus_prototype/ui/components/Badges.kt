@@ -120,10 +120,14 @@ fun PriorityBadge(priority: Priority, modifier: Modifier = Modifier) {
     TextBadge(text = priority.label, color = priorityColor(priority), modifier = modifier)
 }
 
-/** Insignia del dispositivo de captura: Falcon Lens azul, Falcon Core cian. */
+/** Insignia del dispositivo de captura: Falcon Lens azul, Falcon Core cian, telefono gris. */
 @Composable
 fun SourceBadge(source: EvidenceSource, modifier: Modifier = Modifier) {
-    val color = if (source == EvidenceSource.FALCON_LENS) AzulClaro else CianFalconCore
+    val color = when (source) {
+        EvidenceSource.FALCON_LENS -> AzulClaro
+        EvidenceSource.FALCON_CORE -> CianFalconCore
+        EvidenceSource.PHONE -> TextoSecundario
+    }
     TextBadge(text = source.label, color = color, modifier = modifier, showDot = true)
 }
 

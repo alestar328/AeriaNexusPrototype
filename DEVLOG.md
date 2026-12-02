@@ -6,6 +6,716 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-01 (2) — PIN y código al conectar la W1: revisión del plan (sin programar)
+
+Consulta de bodycamserver-25. Solo lectura del código del móvil, sin aparatos. **El plan no está aprobado por el usuario.**
+
+- **PIN:** `comprobarPinActual()` sirve con la sesión ACTIVE, en primer plano y fuera del hilo principal. Al 5.º fallo, `lock()`
+  suelta la cámara (TOKEN_CLEAR, UNBIND si hay atadura, corte sin reconexión), sella la bóveda y cierra la sesión. Bloqueos de
+  1, 5 y 30 min. Cualquier `lock()` suelta la cámara, no solo el fin de turno. Nunca pedir el PIN en segundo plano. Mejor
+  pedirlo antes de conectar, para no ocupar la única plaza. La W1 no puede comprobar que se escribió (D2 abierta).
+- **Plazos:** el móvil deja el AUTH a los 6-9 s, pasa a NO_SOPORTADO y suelta la cola EN CLARO, también si es RECHAZADO. Un
+  AUTH_OK posterior se ignora. Sin recibir líneas corta a los 12-15 s, así que la W1 debe contestar a STATUS durante el código.
+  Si la W1 corta, reconecta en 1 s sin parar: un connect() correcto pone los fallos a cero.
+- **Entre AUTH_OK y BIND_OK:** salen TOKEN/TOKEN_CLEAR, SOS_TONE, UPLOAD_LIST, STATUS y lo pulsado, sin orden fijo con BIND.
+  LIVE_START, TRANSCRIPT y PREVIEW_TOKEN tampoco esperan al BIND. Solo AGTOKEN y AGKEY esperan a BIND_OK y al registro en
+  Nexus. TOKEN, SOS_TONE y la primera lista no se repiten tras BIND_OK si la W1 los rechaza.
+- **Carrera:** CONNECTED se publica antes de empezar el AUTH; SOS_TONE y UPLOAD_LIST pueden salir antes y en claro.
+- **SOS:** sin un STATUS previo con `stream_uid` (tras arrancar la app o cambiar de cámara), el móvil no avisa a Nexus del SOS
+  de su bodycam. Sin estado ni `BTN_*` falla también el relé de las gafas.
+- **12 h:** cada BIND estrena 12 h. El tope debe contar desde el código, con reloj monótono. El móvil no repite el BIND al
+  caducar ni al desbloquear; solo lo firma tras AUTH_OK.
+- **8080:** solo `GET /preview/stream` (visor de foto y monitor de grabación). Lleva token con canal cifrado; si no, o si no llega
+  en 3 s, va sin él. La app no pide listas ni descargas por ahí. Es HTTP: el token controla el acceso, no cifra el vídeo.
+- **Alta de la W1:** la app no tiene `PROV_*`. Una W1 sin certificado de AeriaOne no pasa el v2.
+- **Pruebas anotadas:** v1 autenticado con la W1 (6-sep, BWC-896E, CA de pruebas). No consta AUTH v2 ni BIND v2 completados en
+  aparato con BWC-7D6F; el v2 solo tiene tests JVM. No se sabe qué versión hay instalada.
+- **Corrección (mismo día, según bodycamserver-25):** AUTH v2 sí se completó hoy con la W1 real. Se deduce del código: hubo un
+  LIVE_OK a las 14:51 y `LIVE_START` exige v2 en la W1; el móvil también lo exige para mandarlo. No hay logs de AUTH y no se
+  sabe qué móvil ni qué versión fue. **El BIND sigue sin comprobar.**
+- **Acceso de la W1 a Agora antes del BIND:** no basta con cambiar el móvil. `POST /api/agora/token` con `bwc_id` exige en el
+  servidor una atadura ACTIVA y vigente entre el agente y la unidad; si no, `403 binding_invalid` (sos-and-proxy.md §2.7,
+  `AgoraTokenView` y su test; leído en el código local, no en producción). Cuenta la registrada en Nexus, no el BIND de esta
+  conexión. Un corte no la cierra desde el móvil, así que una anterior podría seguir activa y valer al reconectar. En la
+  primera conexión, o si ya se cerró o caducó, no la hay. Sin resolver: es una decisión de seguridad y de contrato.
+
+- **UNBIND, confirmado en el código de las dos apps (sin probar):** el móvil lo firma con la clave del AGENTE y
+  `procesarAtadura()` de la W1 lo comprueba con el certificado del TERMINAL. Con una atadura en vigor daría `UNBIND_FAIL:la firma no
+  corresponde al agente`. El arreglo va en la W1: guardar el certificado aceptado en el BIND y comprobar UNBIND con él. El
+  móvil corta a los ~300 ms, así que puede no ver la respuesta; según las notas, la W1 suelta la atadura al caer el enlace.
+  No consta ningún log de UNBIND: en la prueba del piloto no se envió porque no había atadura.
+- **Corrección sobre `lock()`:** apagar la pantalla o salir de la app NO cierra la sesión. La cierran el fin de turno, agotar los
+  intentos del PIN con la sesión abierta, la credencial caducada (si no se graba), la retirada del agente o del terminal y
+  reintentar en BLOCKED. Si muere el proceso, la autorización en memoria se pierde y hay que desbloquear.
+- **Corrección sobre hilos:** las notas del código piden llamar a `lock()` desde el hilo principal, y `comprobarPinActual()` la llama
+  al 5.º fallo. Habría que separar la comprobación lenta (fuera del principal) del cierre (en el principal), no mover todo.
+- **BIND sin registrar (visto en el código del móvil, sin probar):** si el BIND no llega a registrarse en Nexus y el enlace se corta, el
+  móvil olvida su id y no lo registra después; lo grabado con él podría perder la atribución. Una fila por `declaration_id` no
+  lo resuelve. Falta comprobar el servidor y decidir si el móvil guarda ese registro pendiente. Tampoco conserva el
+  `binding_id` anterior para cerrarlo con `/end`: hay que definir qué pasa con varias filas activas.
+- **Hilos:** el cambio de PIN y la bóveda ya ejecutan `lock()` fuera del hilo principal al 5.º fallo, en contra de la nota del código.
+  No se ha comprobado que cause un fallo.
+- **Respuesta de Nexus (nada programado):** una atadura anterior vigente sirve para el acceso a Agora de la W1, pero el móvil
+  tendría que cambiar. Sin ella, propone un permiso limitado al SOS, mejor con canal propio. Fallo suyo, reproducido por
+  Nexus en memoria y sin arreglar: el segundo BIND de los mismos sustituye el `declaration_id` del primero, y lo grabado antes
+  de reconectar puede perder la atribución por BIND. El móvil crea un id nuevo en cada BIND y lo envía al registrarlo. Nexus
+  pedirá el OK del usuario. También propone retener LIVE_START hasta BIND_OK, con el motivo `bodycam_unauthorized`.
+
+## 2026-12-01 (3) — PIN y código: respuestas al plan final (sin programar)
+
+El plan está en la memoria, en `pin-y-codigo-al-conectar-bodycam.md`, **sin aprobar**. Lo que el usuario apruebe en BODYCAM solo cubre
+la W1, salvo que diga otra cosa; los cambios del móvil necesitan su OK en esta sesión.
+
+- **deviceId del BIND y CN de AUTH_HELLO (leído en el código, sin mirar certificados reales):** al arrancar, un CN `DEV-…` da el mismo
+  valor, y la renovación exige el mismo CN. Pueden diferir (1) tras el alta y hasta reiniciar, porque se usa el `device_id` de la
+  respuesta y no he visto que se compare con el CN; (2) con un CN que no empiece por `DEV-` (alta antigua), porque se usan las
+  preferencias o el valor de ejemplo; y (3) con el simulador, hasta reiniciar. Propuesta: firmar el BIND con el deviceId usado en
+  el AUTH de esa conexión y comprobar el CN en el alta. No exigir la coincidencia con el BIND hasta instalar ese cambio.
+- **Cerrar al fallar AUTH ya es exigirlo:** los móviles sin certificado y el piloto (NO_SOPORTADO, en claro) se quedarían sin
+  cámara. En la fase 1, solo la carrera y los reintentos; el cierre, detrás de un interruptor apagado. Los fallos de
+  reintento no se ponen a cero al abrir el socket, sino tras AUTH_OK o, en modo transición, un rato estable.
+- **STATUS sin `recording` no significa «no graba»:** al reconectar el móvil parte de `false`. Entonces, aunque la W1 grabe, la
+  caducidad de la credencial puede cerrar la sesión y soltar la cámara, la presencia dice «connected», la descarga de las
+  gafas no se frena y el relé, que las para al caer el enlace, no las reactiva hasta que llegue el estado. El móvil necesita un
+  estado «desconocido», o recibir `recording` cifrado tras AUTH v2 (recomendado). Si el SOS llega en un campo
+  nuevo, el móvil tiene que aprender a leerlo: hoy usa `streaming`, que también activa el relé.
+- **Reinicio de la app:** viable sin cambiar `lock()`. Pero la autorización está en memoria, y el móvil no sabe antes de conectar si
+  tiene que pedir el PIN otra vez. Propuesta: desbloquear, AUTH v2 y que la W1 diga por el canal cifrado si falta el código. Si
+  falta, cortar sin reintentar, pedir el PIN y volver a conectar. Hoy, tras reiniciar, la conexión la inicia el agente.
+- **UNBIND:** esperar UNBIND_OK con un plazo corto sin retrasar el cierre de sesión. Si no llega, la W1 no puede saberlo: queda
+  por acordar cómo se invalida la autorización. Al reconectar, la app podría mandar un aviso pendiente.
+- **No enviar BIND antiguos a POST /bindings (Nexus, visto en el código, sin reproducir):** el servidor los trataría como la atadura
+  actual y podría cerrar la de otro agente o sobrescribir la propia. El registro tardío queda como caso aparte, sin resolver.
+
+## 2026-12-02 (6) — Programado: incidentes de la bodycam en INCIDENTS y ficha del agente (sin instalar)
+
+Contrato `aeria-contracts/incident-annotation.md` (proposed). El **backend aún no está programado**: hasta que Nexus lo haga y se
+despliegue, la sección dirá «Nexus did not answer» o vendrá vacía. 161 tests, 0 fallos, sin avisos. APK debug
+1.26-debug-20261202-1702, sha256 `849ab721…83b8`, sin instalar.
+- `AnotacionesBackend.kt`: GET /api/incidents/?source=bodycam&limit=50 (results, solo sources kind=bodycam), GET files (solo
+  kind=evidence), GET del detalle (agent_annotation, para no borrar lo anotado al mandar la ficha completa) y POST annotations.
+- `IncidentesDeBodycamRepository.kt`: la lista en memoria (no en Room) y la ubicación del teléfono (dirección o coordenadas).
+- `feature/bodycamincident/`: ficha con prioridad, ubicación (a mano o «USE MY LOCATION»), narrativa, número de testigos y
+  clasificación de cada vídeo. El tipo queda fijo en «Field Incident» / FIELD, como en OPS. El annotation_id se mantiene mientras la
+  ficha no cambie, y es nuevo tras un 409 conflict. Si ya se envió, la ficha es de solo lectura.
+- INCIDENTS: sección «BODYCAM · IN NEXUS» arriba, con REFRESH y las etiquetas TO COMPLETE, COMPLETED BY YOU o SUBMITTED.
+- Fuera de esta fase: ver el vídeo, guardar la ficha sin conexión entre reinicios y paginar más allá de 50.
+
+## 2026-12-02 (5) — Incidentes de la bodycam en INCIDENTS: análisis (sin programar)
+
+Petición del usuario: que lo subido por la W1 salga en INCIDENTS y el agente lo complete como en OPS. Hoy la lista sale solo de Room,
+y no hay endpoint para listar los incidentes del agente ni para completar uno que ya existe. Consulta enviada a Nexus. Memoria
+`incidentes-bodycam-en-movil.md`.
+- **Aprobado por el usuario:** solo datos; manda lo que asigna el agente; anotar no relanza el análisis. Nexus escribe el contrato; el móvil, después.
+
+## 2026-12-02 (4) — Test de flujo: la W1 no muestra porcentaje porque no tiene token
+
+Diagnóstico solo por USB y logcat, sin tocar nada. Redmi con 1.26-debug-20261202-1311 (tiene el código nuevo). W1 con la app 1.4
+(otra compilación que la candidata 472cf0b1, pero también lleva UPLOAD_PROGRESS).
+- **Causa:** AeriaOne rechaza la sesión del Redmi: `401 La firma no verifica contra la credencial del agente` (SESION_NO_ACREDITADA,
+  cada 30-60 s desde las 13:11). Sin sesión, el móvil manda TOKEN_CLEAR, la W1 «retira el token» y no sube nada. Por eso no hay
+  UPLOAD_PROGRESS. El UPLOAD_CANCEL y el UPLOAD_RESUME de INC_000054 sí llegaron. El log empieza a las 13:10, así que no se sabe desde cuándo pasa.
+- No lo causa lo de hoy: la firma de la sesión no se ha tocado. La clave del agente en el móvil no coincide con la que tiene el backend
+  (¿reenrolado o credencial renovada en otro sitio?). Pendiente que el usuario decida cómo seguir. No reenrolar sin su OK.
+- **Fase 1 verificada en parte:** con la versión nueva, SOS_TONE y UPLOAD_LIST llegan a la W1 después de abrir el canal cifrado. Con la anterior llegaban antes.
+
+- **Más tarde (4b):** sesión OK desde las 15:22. La W1 tenía `enabled=false` en upload.conf (pausa del 30-nov). Después alguien quitó esa
+  línea, y desde las 18:58 de la W1 sube INC_000056 a producción. Aun así, UPLOADS no muestra el porcentaje y no hay ningún aviso.
+  Ni el móvil ni la W1 registran UPLOAD_PROGRESS, así que no se sabe si se envía. Se ha pedido a bodycamserver-25 que lo revise.
+  Propuesto (sin aprobar): un log en el móvil por cada línea recibida.
+
+- **Más tarde (4d):** INC_000058 (10 min, 447 MB) se queda «retenido (EVIDENCIA): unido, pero sin cerrar» en la W1 (marca ENSAMBLADO, sin manifest ni cierre en el directorio), así que no sube ni manda UPLOAD_PROGRESS. El problema es de la W1; se ha pasado a bodycamserver-25. Móvil con 1.26-debug-20261202-1728.
+
+- **VERIFICADO (4f):** INC_000058 CERRADO a las 22:33 de la W1; la W1 mandó UPLOAD_PROGRESS 0% uploading por v2. La pantalla UPLOADS del Redmi (leída por uiautomator) muestra «UPLOADING 0%». Durante el proxy (108 MB) se queda en 0 %; el original es de 447 MB.
+
+- **Rediseño del cierre de la W1:** el usuario aprobó la recomendación (cifrar al grabar, proxy en Nexus, original sin esperar al proxy, batería) y se pasó a bodycamserver-4e, que presentará el plan. Memoria `encargo-redisenio-cierre-2-dic.md`.
+
+## 2026-12-02 (3) — Programado: GPS de la bodycam, progreso de subidas y fase 1 del PIN (sin instalar)
+
+Autorizado por el usuario aquí («ya di el permiso, has los desarrollos»). 155 tests, 0 fallos; `assembleDebug` sin avisos.
+APK debug 1.26-debug-20261202-1240 (code 27), sha256 `609fca21…986c`, en `app/build/outputs/apk/debug/`. No se ha instalado
+ni se ha tocado ningún aparato. `version.properties` intacto.
+
+- **TOR 10 (`GpsDeBodycam.kt`):** el `gps` del STATUS se guarda solo si el canal es v2, con su conexión y su `unit_id`.
+  Un STATUS sin gps o el corte del enlace lo borran. El latido manda `bodycam_position` solo si la unidad es el `bwc_id`
+  y la conexión sigue siendo la misma. Se descartan valores fuera de rango, `0,0`, una edad negativa y más de 600 s.
+  `age_s` suma el reloj monótono. **No espera a BIND_OK** (punto 5, abierto).
+- **Subidas de la W1 (§5.3 y §5.4; `ProgresoDeSubida.kt`, `AvisoDeSubidasBodycam.kt`):** se leen `UPLOAD_PROGRESS`,
+  `UPLOAD_REJECTED` y los campos `upload_state`, `progress`, `upload_error` y `rejected` de UPLOADS. Todo va atado
+  a su conexión. En UPLOADS se ven la etiqueta (UPLOADING n%, RETRYING, PAUSED, REJECTED, NOT UPLOADED), la barra y
+  el motivo en claro. Avisos: uno por unidad e incidente y solo al cambiar el estado. Una pausa va por el canal
+  discreto, y durante un SOS tampoco suena. Se quita con delivered, cancelled o al volver a subir. En la pantalla de
+  bloqueo solo sale el título. Nunca invita a abrir sesión. Necesita el permiso de notificaciones.
+- **Fase 1 del PIN:**
+  1. Se empareja antes de anunciar CONNECTED: UPLOAD_LIST y SOS_TONE ya no salen en claro.
+  2. Los fallos solo se olvidan tras AUTH SI o 30 s de conexión; si no, la espera crece (1, 2, 5 y 10 s).
+  3. El BIND lleva el CN del certificado, como el AUTH_HELLO. El alta avisa si el CN y el device_id no coinciden.
+  4. Si la autenticación falla, se corta el enlace con `CORTAR_ENLACE_NO_FIABLE`, que está en **false**.
+  5. Tras un 409 `declaration_id_in_use` no se vuelve a enviar ese id.
+  6. Si el 200 de POST /bindings trae un `state` distinto de `active`, se descarta (`binding_not_active`).
+- **Por probar en aparato:** todo lo anterior, junto con el permiso de FIND BODYCAM.
+
+## 2026-12-02 (2) — Progreso y fallos de las subidas de la W1: revisión (sin programar)
+
+Encargo de bodycamserver-25 (`upload-protocol.md` §5.4; memoria `encargo-subidas-progreso-2-dic.md`).
+
+- **Revisión del móvil (sin programar):** hoy el móvil ignora `UPLOAD_PROGRESS` sin fallar. Tampoco trata `UPLOAD_REJECTED`
+  ni el campo `"rejected"`: está «sin empezar, pendiente del visto bueno» desde octubre (DEVLOG). «Queda como está» = no se
+  enseña ningún rechazo. Recomendado incluirlo.
+- **Al programar:** atar cada línea a su conexión y unidad (el INC solo no basta), vaciar al cortarse el enlace y aceptar estados
+  y motivos desconocidos. Avisos: uno por incidente, que se actualiza (no uno por línea o cada 5 %), sin aviso fuerte con
+  `paused`. Quitarlo con `delivered` y no sonar durante un SOS. Sin datos personales en la pantalla de bloqueo. Con `failed`, no
+  invitar a abrir sesión ni conectar solo para reanudar: eso presta el token y puede reanudar subidas con coste. Hace falta
+  el permiso de notificaciones.
+- **Respuesta de BodyCamServer (mismo día):** `upload_error` es siempre el 5.º campo del último `UPLOAD_PROGRESS` de ese incidente, o `""`; ya está en §5.4. Acepta atar las líneas a conexión y unidad, un aviso por incidente, no invitar a reabrir sesión y tratar `""` como «sin dato». Si se incluye `UPLOAD_REJECTED`, lo decide el usuario.
+- **Autorización:** el encargo llegó por bodycamserver-25 con palabras del usuario. Pedirle que lo confirme AQUÍ antes de programar.
+
+## 2026-12-02 — GPS de la bodycam en el latido (TOR línea 10): revisión del contrato (sin programar)
+
+Encargo de aeria-nexus (`presence.md`, «Bodycam position»; memoria `encargo-tor-2-dic.md`). Revisado el contrato y `LatidoDePresencia`.
+
+- **Encaja, con cambios propuestos a Nexus:**
+  1. **El móvil comprueba el cifrado:** que la W1 no lo mande en claro no basta. En modo transición se aceptan STATUS en claro de
+     cualquiera, así que el móvil solo debe usar el `gps` si el canal v2 estaba puesto y el enlace era SI al recibirlo.
+  2. **Misma unidad:** `bwc_id` del latido = `binding.bwcId` o, si falta, `unidadConectada`, que **no se borra al cortarse el enlace**.
+     El fix se guarda con su conexión y con el `unit_id` del MISMO STATUS, y solo se envía si coinciden con el `bwc_id` del latido
+     y con la conexión actual. Un STATUS sin `unit_id` no deja usar su `gps`.
+  3. **STATUS sin `gps` o enlace caído:** se borra el fix. Tope de 10 min también en el móvil.
+  4. **Validar en el móvil** (rango, `0,0`, `age_s` negativo, `acc_m` negativo o ausente → sin `accuracy_m`). Concretar si `acc_m` es obligatorio.
+  5. **Antes del BIND:** con el plan del PIN, un móvil acreditado sin agente autorizado recibiría la posición. Decidir si `gps`
+     espera al BIND (decisión del usuario). Hoy no se exige el BIND.
+  6. **Panel:** el servidor conserva el último fix con el enlace caído; que el panel muestre la antigüedad y lo oculte pasado un tope.
+  7. Coordenadas nunca en logs. Reloj monótono inyectado para los tests (con `returnDefaultValues`, `elapsedRealtime` da 0).
+- **Respuesta de Nexus (mismo día):** `presence.md` recoge los puntos 1-4, 6 y 7. Nexus está hecho en local, sin desplegar.
+  La W1 también está programada, sin instalar, y su GPS puede tardar en aparecer. El punto 5 sigue abierto para el usuario.
+- **Contradicción avisada a Nexus:** el panel pinta al agente en la posición de la bodycam si el móvil no tiene fix, pero el contrato
+  dice que no la sustituye. Recomendado no hacerlo o, si se hace, marcar la fuente (`position_source`) y la antigüedad, y que
+  decida el usuario. El móvil sigue SIN PROGRAMAR hasta que el usuario lo confirme aquí.
+- **Nexus quitó lo de pintar al agente en la posición de la bodycam** y el panel vuelve a cumplir el contrato. Efectos que debe conocer el
+  usuario: el marcador de la bodycam en el Live Map solo sale si el agente tiene posición propia, y la ficha del SOS lleva
+  `bodycam_position = null`. Cambiarlo requiere decidirlo y cambiar el contrato antes. Devices no se ha revisado aquí.
+- **Autorización:** el encargo llegó por Nexus con las palabras del usuario. Se le pide confirmar aquí antes de programar el móvil.
+
+## 2026-12-01 (4) — Arreglo de `declaration_id` en Nexus: qué falta en el móvil (sin programar)
+
+Según aeria-nexus, el usuario pidió el arreglo y está **en local, sin commit ni desplegar**: una fila por `declaration_id`
+(iam-session.md §6.1). No se ha revisado aquí su código. Ese OK no cubre el móvil.
+
+- **409 `declaration_id_in_use` en el móvil (leído en el código, sin probar):** no toca el token, la sesión ni el perfil; solo queda
+  en el log. La atadura se queda sin `idEnBackend`, así que no se pide el acceso de la W1 a Agora. Pero si el token cambia
+  (por ejemplo, al renovarse), el móvil **repite el mismo id**. Para cumplir el contrato, no debe reintentar ese id.
+- **200 con una atadura cerrada:** `registrarAtadura()` no lee `state` y guarda el `binding_id` como válido. El móvil tendrá que leerlo
+  y no dar por activa una cerrada. Los dos cambios necesitan el OK del usuario en la sesión del móvil. **No programados.**
+- **Subidas pendientes del móvil:** en el DEVLOG y la memoria de su sesión no consta si hay o no. El paso 0, que era mirarlo, no
+  consta como hecho. Que no conste NO significa que no haya. Terminar el turno no las reanuda; volver a abrir sesión puede
+  hacerlo. Conectar la W1 puede reanudar las suyas: eso lo comprueba BodyCamServer.
+
+## 2026-12-01 — FIND BODYCAM no abre el selector: aviso de permiso (sin instalar ni probar en aparato)
+
+El usuario pulsa FIND BODYCAM y no sale el selector. Solo se ha mirado el código, no el móvil.
+
+- **Causa probable, SIN CONFIRMAR:** permiso denegado («Nearby devices» desde Android 12; ubicación precisa hasta
+  el 11). Al denegarlo, la pantalla no mostraba nada, y Android puede dejar de preguntar. Con el Bluetooth
+  apagado el selector sí se abre, vacío. CONNECT BODYCAM callaba igual al denegar el permiso.
+- **Arreglo:** `PermisoBodycamDialog.kt`, con OPEN SETTINGS, para los dos botones de `BodycamControllerScreen`.
+  144 tests sin fallos y `assembleDebug` correcto, sin avisos de Kotlin. Ningún test cubre el diálogo.
+- **Release del 30-nov a las 00:47:** 1.25 (code 26). `version.properties` está ahora en 1.26 (27). No consta
+  que la lanzara esta sesión y no se sabe si está instalada. Es posterior a los tres cambios del 29-nov y
+  anterior a este arreglo. Antes de instalar nada, mirar qué versión y qué firma tiene el móvil; no desinstalar.
+- **Ojo:** elegir una cámara en el selector la conecta al momento, y eso puede reanudar las subidas de la W1 (con coste).
+
+## 2026-11-30 (2) — CORRECCIÓN: la opción B y Generate pueden estar ya en producción
+
+Aviso de aeria-nexus. Corrige lo dicho antes de que la opción B y las rutas `by-device-id` estaban sin desplegar.
+
+- `f130714` se subió a origin/main el 30-nov a las 00:30. Según aeria-nexus, lleva `by-device-id`, `generate`, la
+  migración 0030, «Whisper primero» y el Refresh, y subirlo lanza el despliegue. **No se sabe** si terminó, si se
+  aplicó la migración ni qué versión está en uso. No se ha mirado producción: hace falta el OK del usuario.
+- **Generate puede funcionar y costar dinero:** no pulsarlo, tampoco en la app ya instalada, sin estimación y OK.
+- **Subidas:** si esa versión está en uso, un `complete` con texto inventado puede entrar en un informe y evitar
+  Video Indexer; `no_speech` también lo evita, salvo que la grabación ya esté indexada. No hacer subidas reales.
+  Abrir sesión reanuda las pendientes: mantener el paso 0 antes de abrir la app nueva.
+- **Live Map:** confirmar si el Refresh está en producción antes de medir.
+- La decisión sobre la opción B ya no es si desplegarla: primero hay que saber qué versión está en uso y, si
+  está activa, decidir si se deja o se vuelve a Video Indexer (tiene coste).
+- Los avisos de la app son más urgentes, pero siguen sin aprobar.
+
+## 2026-11-30 — Whisper en el móvil: revisión por las frases repetidas de la W1 (sin programar)
+
+Consulta de aeria-nexus. Solo lectura del código (el nuestro, el de la W1 y el whisper.cpp descargado): sin
+evidencia, audio ni aparatos. **No está reproducido en el móvil.** Detalle de la W1: DEVLOG de BodyCamServer, 30-nov (6).
+
+- **Mismo riesgo de contexto:** v1.9.4, con `no_context=true` y `n_max_text_ctx=16384`. Dentro de un
+  `whisper_full()`, cada parte recibe el texto de la anterior, salvo en reintentos con temperatura ≥ 0,5 o si
+  quedan 5 s o menos. El móvil manda trozos de **5 min**; la W1, de unos 60 s (hasta 75 el último). El contexto
+  puede pasar por más ventanas, pero no se ha medido si eso empeora el resultado.
+- **Diferencias:** móvil `ggml-base-q5_1`, W1 `ggml-tiny-q5_1`. `flash_attn` es true aquí (por defecto) y false
+  en la W1. El móvil corta a los 5 min exactos, aunque parta una palabra; la W1 busca el medio segundo más
+  silencioso. El móvil detecta el idioma en cada trozo (al principio, aunque haya silencio) y el JSON lleva el
+  que más texto suma, con su probabilidad más alta. La W1 fija uno para todo, con hasta tres tramos con voz.
+  Los demás parámetros de `whisper_full` coinciden (greedy y `suppress_nst`; el resto, por defecto). Hasta 4
+  hilos aquí y 4 allí; el móvil se compila con fp16+dotprod.
+- **Silencios:** no hay filtro ni VAD; todo el audio llega a Whisper. Él solo descarta una ventana si la
+  probabilidad de «sin voz» pasa de 0,6 y la confianza media baja de −1. `no_speech` solo sale si no queda
+  ningún segmento con texto: una frase inventada en un silencio da `complete`. No se detectan frases
+  repetidas ni huecos. Un audio de menos de 1,5 s se rellena con ceros.
+- **Dónde se ve:** en la bóveda (chip TEXT), en la misma ventana para la del móvil, las gafas y la copia de
+  la bodycam. Enseña origen, incidente, fecha e idioma, **sin avisar de que puede tener errores** (solo lo
+  dice un comentario del código). Con `no_speech` afirma «No speech detected in this recording». El borrador
+  enseña citas como «LINKED TRANSCRIPT», bajo los rótulos de IA, sin aviso propio sobre la transcripción.
+- **Importa para la opción B:** un `complete` malo puede entrar en el informe y evitar Video Indexer. Aeria-nexus
+  recomienda **no desplegarla** hasta decidir. Es decisión del usuario.
+- **Propuesta, SIN APROBAR:** (1) avisar en la bóveda de que el texto es automático, puede tener errores o
+  faltarle partes y hay que comprobarlo con la grabación, y suavizar el texto de `no_speech`; no cambia el JSON.
+  (2) Reproducirlo en el PC o en el A56 con audio sin nada sensible: voz clara, pausas largas, voz baja, ruido,
+  viento, varias voces e idiomas, y más de 5 min. Comparar lo actual con `n_max_text_ctx=0`, con trozos más cortos
+  y con un filtro de silencios prudente. Medir aparte la voz perdida y el texto inventado, y validar con audios
+  distintos de los usados para ajustar. (3) Decidir el arreglo con esos datos, junto con la W1 y Nexus.
+  Un filtro puede borrar voz baja: ante la duda, transcribir.
+- **Instalación de la APK en espera:** según BodyCamServer, la prueba de la W1 no ha terminado (subidas en pausa
+  y dos incidentes allí). Bluetooth de los móviles apagado hasta que avise su sesión. Falta también la `Location`.
+
+- **Respuesta de aeria-nexus (30-nov): de acuerdo con la propuesta, con ajustes. SIN APROBAR por el usuario:**
+  - Aviso también en el borrador RMS, junto a cada cita, sin decir que viene de Whisper (no se sabe de dónde
+    sale cada una). Textos propuestos, los aprueba el usuario: «Automatic transcript. It may contain errors or
+    miss speech. Check the recording.» y, con `no_speech`, «No speech was recognized automatically. There may
+    still be speech. Check the recording.»
+  - Prueba: cada cambio por separado con el mismo audio, voz justo en el corte de 5 min, y tiempo y calor en el
+    aparato. El audio y sus textos se guardan y se borran con el OK del usuario. Cada aparato, sus medidas.
+  - Si se aprueba el aviso antes de instalar, la APK `f688a4cc` deja de ser la candidata: otra copia con su
+    sha256, repetir los tests y otra revisión de Nexus. Preguntar al usuario si prefiere esperar a esa versión.
+  - Contrato: `language_probability` del teléfono es un máximo, no una media, y no se compara con el de la W1.
+
+## 2026-11-29 (7) — Programados el mismo origen, los latidos extra y el «No» de la bodycam (sin instalar)
+
+El usuario aprobó las entradas (4), (5) y (6): «1, si a las mejoras, 2 aprobado, 3 aprobado el arreglo».
+Solo código y tests: nada instalado, ni probado en aparatos ni contra producción.
+
+- **Mismo origen** (`upload/OrigenDeSubida.kt`): `ChunkedUploader.open()` comprueba el origen antes de abrir
+  la conexión. Con una `Location` ajena falla el intento con un solo POST. Una sesión ajena se olvida y se abre
+  otra (se rinde al segundo rechazo). `status()` lanza `OrigenAjenoException`, nunca un Status vacío. Una pieza
+  ya entregada con `session_url` ajeno no se consulta ni se vuelve a subir, y conserva fichero y registro.
+- **Latidos** (`RitmoDeLatidos.kt`): un solo bucle que espera el token. Late y, si salió sin posición, la
+  primera adelanta un único latido. Después sigue `next_in_s`. Un `Mutex` evita cruzarse con el último latido
+  del turno anterior, y la posición de ese turno no cuenta como la primera.
+- **«No» de la bodycam** (`EnlaceDeBodycam.kt`, `ConfirmacionDeSubidas.kt`): la lista, la pregunta y la orden
+  llevan su `ConexionBodycam`. `SalidaDeBodycam` la comprueba bajo el mismo cerrojo que la escritura,
+  también al salir de la espera. La lista es null hasta que llega. CANCEL y QUEUE AGAIN piden
+  confirmación, con cámara e incidente. La cámara es el nombre Bluetooth, más la unidad si ya llegó en un STATUS.
+- **`.part`** (`transcript/TranscripcionEnClaro.kt`): se borran al arrancar, con el mismo cerrojo que el cifrado.
+- **Tests:** 144, 0 fallos (51 nuevos); `assembleDebug` correcto, sin avisos de Kotlin. Se quitaron 20
+  protecciones de una en una y en las 20 falló algún test. La del límite del latido extra primero colgaba el
+  test: ahora hay un tope en el test y falla con un error claro. `returnDefaultValues` activado en los tests
+  por `Log`: una llamada a Android sin simular ya no lanza un error, devuelve 0 o null.
+- **Sin cubrir en tests:** Bluetooth real (conectar, leer y cerrar en `BodycamRepository`), las pantallas,
+  el PATCH real de Android, el envío HTTP del latido, la llegada del GPS y el `Mutex` entre dos turnos.
+- **Visto al programar, sin tocar:** si se cambia de cámara mientras conecta con la anterior, el enlace puede
+  abrirse con la anterior. La pregunta muestra la cámara a la que se llamó de verdad.
+- **Fuera:** unidad en `UPLOAD_RESUME`/`UPLOAD_CANCEL`, redirecciones de `api_url` y firma del recibo.
+- **Antes de instalar:** permiso del usuario, ver la `Location` de producción (también con permiso) y
+  confirmar con BodyCamServer que no hay una prueba de la bodycam en marcha o sin terminar.
+
+- **Revisión de aeria-nexus (mismo día):** no ve nada que contradiga el contrato. No ha leído la integración en
+  `BodycamRepository`, las pantallas ni los tests, ni ha repetido las mutaciones. Le dará al usuario una
+  consulta de solo lectura en Azure para la `Location` (código y nginx en uso). Pendiente el resultado.
+- **APK guardada, sin instalar:** 1.25-debug-20261129-2322 (code 26), sha256 `f688a4cc…b695`, en
+  `C:\Users\lilia\Desktop\AeriaOne\apk-pendientes\`. Lleva también, sin commitear: el informe RMS (borrador,
+  Generate y formulario), el directo de supervisión de la bodycam y el latido con GPS en segundo plano.
+- **Al instalar:** justo antes, comprobar el sha256 y que el certificado es el de la app instalada. Usar
+  `-r`; si falla, parar sin desinstalar (se podrían perder la identidad y la evidencia local).
+- **Plan de prueba propuesto, SIN APROBAR.** Abrir sesión ya reanuda las subidas pendientes del móvil, y
+  conectar la W1 le manda el token y reanuda las suyas: puede haber coste aunque no se grabe nada.
+  0. Antes de abrir la app nueva, sin conexión con el servidor ni con la W1: ver qué hay pendiente en
+     el móvil y en la W1 y a qué servidor sube cada uno. Si algo puede tener coste, dar la estimación y esperar el OK.
+  1. Live Map: abrir turno y medir cuánto tarda en salir. Repetir al aire libre y en interior. Sin grabar.
+  2. Bodycam, con una W1 y con OK para conectarla: cortar el enlace y ver que la lista se vacía. Tocar
+     CANCEL y QUEUE AGAIN y cerrar sin confirmar. Confirmar QUEUE AGAIN puede subir vídeo: OK aparte.
+  3. Subida real (PATCH de Android y `Location`): una pieza, con estimación del coste y OK aparte.
+  No probar con dos cámaras hasta revisar el enlace que puede abrirse con la anterior y la unidad en los comandos.
+
+- **Ajustes de aeria-nexus al plan (mismo día), también SIN APROBAR; mandan sobre lo anterior:**
+  - Modo avión y wifi y Bluetooth apagados (comprobar los dos) desde ANTES de instalar hasta acabar el paso 0,
+    sin reiniciar: el proceso puede arrancar sin abrir la app, y al arrancar llama a `reanudarSubidas()`.
+  - Paso 0: por USB, solo lectura, con OK del usuario y sin abrir la app. Solo número de piezas, tipo, tamaño,
+    estado y host; nada de tokens, contenido ni datos personales. La W1 la mira BodyCamServer, con su permiso.
+  - Paso 1: solo si no hay nada pendiente que pueda costar, o con estimación y OK. W1 desconectada. Medir aparte
+    token, primer latido, primera posición y aparición en el panel (pide datos cada 10 s; Refresh sin desplegar).
+    Interior y exterior, en turnos distintos.
+  - Paso 2: una sola W1, tras su prueba y sin subidas pendientes (si las hay, estimación y OK). No confirmar
+    CANCEL ni QUEUE AGAIN. No crear incidentes para ver los botones sin OK: anotar lo que quede sin probar.
+  - No pulsar Generate ni abrir directos (usan Agora, sin autorizar). Según aeria-nexus, las rutas `by-device-id`
+    no están en su último commit: si producción lleva esa versión, el informe no funcionará.
+  - Paso 3: además de la estimación y el OK, decir qué pieza se sube, si puede iniciar un análisis y cómo se sabe.
+
+## 2026-11-29 (6) — Revisión: el «No» de la bodycam visto desde el móvil (sin programar)
+
+Consulta de aeria-nexus (`transcript-format.md` §6, acordado y sin programar en la W1). Solo lectura, sin
+aparatos ni tests. Cualquier cambio en el móvil necesita el OK del usuario.
+
+- **Cancelados:** salen como CANCELLED con QUEUE AGAIN, que manda `UPLOAD_RESUME` al primer toque, sin
+  confirmar. Si `delivered` es true, sale DELIVERED y sin botón. No mira si se está transcribiendo o cerrando.
+- **Reactivación automática:** no hay. `UPLOAD_RESUME` solo sale de ese botón. Al conectar sí se mandan
+  solos `UPLOAD_LIST` y `TOKEN`, y la W1 llama a `resumePending()` al recibir el token: ahí debe mirar su marca.
+- **Riesgo:** `_subidas` no se vacía al desconectar ni al cambiar de cámara, y `UPLOAD_RESUME` solo
+  lleva `INC_xxx`, que se repite. Hasta que llega la lista nueva, un toque en la vieja puede reactivar
+  (o cancelar) el incidente de otra unidad.
+- **Copia de la transcripción:** no se sube. Va cifrada a `transcripts/bodycam/`, donde la subida no
+  mira, y solo la lee la bóveda. Ni el informe ni la copia de seguridad de Android la incluyen.
+  Si la app muere al guardarla, puede quedar un `.part` en claro que nada limpia al arrancar.
+- **Propuesta:** vaciar la lista al cortar el enlace y no dejar tocar hasta tener la lista nueva;
+  confirmar QUEUE AGAIN diciendo que se suben vídeo y transcripción; y borrar los `.part` al arrancar.
+
+- **Respuesta de aeria-nexus (mismo día), de acuerdo con la propuesta y con estas mejoras:** asociar la
+  lista a la conexión (ni una respuesta tardía de A rellena la de B, ni sale un comando preparado con
+  la de A), con un test en el que la conexión cambie entre el toque y el envío; mostrar cámara e
+  incidente en la confirmación; no decir que ya se está subiendo; y no borrar un `.part` en uso.
+- **Aparte, SIN ACORDAR, no programar:** que `UPLOAD_RESUME` y `UPLOAD_CANCEL` lleven la unidad. Nexus le
+  ha pedido a BodyCamServer una propuesta compatible y la recomienda antes de usar varias cámaras.
+  También le ha pedido comprobar el recorrido de TOKEN a `resumePending()`.
+
+## 2026-11-29 (5) — El agente tarda en salir en el Live Map: diagnóstico (sin programar)
+
+El usuario dice que, con el móvil activo, tarda en ver su posición. Quiere que salga sola o un
+botón Refresh en Nexus, y pidió pasárselo al agente de Nexus (`aeria-nexus-0b`, enviado).
+Solo lectura del código: los tiempos se deducen de él, no están medidos.
+
+- **Móvil, causa probable:** `unlock()` pasa a ACTIVE (arranca RadioService y el latido) antes de
+  que AeriaOne dé el token. Si aún no hay token, el primer latido no sale y se esperan 30 s. Si lo hay,
+  puede ir sin posición, porque `lastLocation` responde después. Un latido fallido cuesta otros 30 s.
+- **Panel:** se refresca solo cada 10 s y no pinta a quien no tiene posición («without GPS»). Lo
+  esperable al abrir turno es de 30 a 40 s, más si falta la posición o falla un latido.
+- **Parado:** el GPS pide 10 m de movimiento para avisar, así que se puede reenviar la misma posición.
+  La API manda `position_at`, pero el Live Map no lo usa: no se ve lo antigua que es.
+- **Propuesta para el móvil:** latir en cuanto haya token y otra vez con la primera posición, y
+  seguir cada 30 s. **Para el panel:** botón Refresh. Solo lee lo último que hay en el servidor, no
+  despierta al teléfono. Bajar los 30 s (decisión del 11-nov) gasta más batería: lo decide el usuario.
+
+- **Respuesta de aeria-nexus (mismo día):** Refresh, «No position yet» y antigüedad de la posición hechos
+  en el panel, en local: tsc y ESLint con 0 errores según su sesión, sin probar en el navegador ni
+  desplegar. Aquí solo se ha comprobado que el código y el contrato están.
+- **Contrato (`presence.md`, propuesto, SIN APROBAR):** máximo dos latidos extra, con el token y con la
+  primera posición; de uno en uno, sin reintentos, nunca sin sesión ni con `sos_only`. Los tests deben
+  cubrirlo, también si la posición llega antes que el token. Si el usuario lo aprueba, avisar a aeria-nexus
+  para que quite la marca. Los 30 s no cambian.
+
+## 2026-11-29 (4) — Revisión: el token de subida solo al origen de base_url (sin programar)
+
+Encargo de la sesión aeria-nexus (contrato `upload-protocol.md` §3.1). Solo lectura del código; sin
+tests ni aparato. **Programarlo necesita el OK del usuario.** No consta que el token haya salido.
+
+- **Tres entradas sin comprobar:** la `Location` nueva, la URL guardada en `.uploads.json` y el
+  `session_url` de `.upload.json`, con el que `reciboDelServidor` vuelve a pedir `/status`. Con esa
+  respuesta se puede borrar un proxy, porque la firma del recibo no se verifica.
+- `ManifestUploader` usa el mismo `ChunkedUploader`: se arregla a la vez.
+- **Arreglo propuesto:** una función pura `OrigenDeSubida.kt`, llamada en `open()` antes de abrir la
+  conexión, al recibir la `Location` y al leer la sesión guardada. `Location` ajena: termina ese
+  intento, sin los 6 reintentos (cada POST crearía otra sesión). Sesión ajena: se olvida y se crea otra.
+- `/status` debe distinguir «origen ajeno» de «sin respuesta»: si no, un cambio de `base_url` entre
+  HEAD y `/status` dejaría la pieza como entregada. Tampoco se registra la URL rechazada en el log.
+- **Aparte:** las peticiones a `api_url` (IAM, SOS, Agora, presencia, directo, informe) usan el mismo
+  token y no desactivan las redirecciones. No está comprobado qué hace Android ahí con el token.
+
+- **Respuesta de aeria-nexus (mismo día, contrato §3.1 ya aclarado):** con un `session_url` ajeno de una
+  pieza ya entregada no se pide `/status` ni se vuelve a subir, y se conservan el fichero y su registro.
+  Un `/status` rechazado por el origen nunca cuenta como entrega. Fuera de este arreglo y sin decidir:
+  las redirecciones en `api_url` y verificar la firma del recibo antes de borrar un proxy.
+
+## 2026-11-29 (3) — Opción B: Whisper primero, Video Indexer solo si hace falta
+
+El usuario preguntó por el coste: la tarifa no subió, pero se pagaban todos los vídeos, aunque ya
+tuvieran transcripción de Whisper. Eligió la opción B. Solo cambia el backend (detalle en su DEVLOG):
+630 tests OK, sin desplegar. La app no cambia.
+
+- Como el teléfono sube las dos cosas en paralelo, el servidor espera la transcripción hasta 15 min.
+- Se pierden la separación de voces, los sonidos y el tono en esas grabaciones.
+- **Pendiente:** medir Whisper en el A56 (calidad, y si termina dentro de los 15 min) y compararlo
+  con Video Indexer en un vídeo real, con el visto bueno al coste.
+- **B confirmada por el usuario** el mismo día, tras explicarle que Whisper se puso el 2-oct para
+  que el agente leyera el texto en el teléfono (no para sustituir a Video Indexer), que los
+  modelos son pequeños (`base` en el teléfono, `tiny` en la W1) y que no hay medidas en las notas.
+  Conviene medir también la W1, por separado. Nada describe la imagen de los vídeos, aunque el
+  reparto del 2-oct lo preveía. Tests repetidos: 630 OK. El A56 no estaba conectado.
+
+Commit de aeria-nexus (sustituye al de la entrada siguiente):
+`analisis de toda la evidencia con whisper primero, generar informe desde el telefono, migracion 0030`
+Commit de aeria-contracts (ídem):
+`generar informe, cobertura del analisis, origen phone_media y whisper antes que video indexer`
+
+---
+
+## 2026-11-29 (2) — El informe usa toda la evidencia, «Generate» de verdad y revisión
+
+Pedido por el usuario. Sustituye a los límites y al próximo paso de la entrada siguiente. **Todo con
+dobles: no se ha lanzado ningún análisis real. Sin desplegar ni probar en aparato.**
+
+- Backend (detalle en su DEVLOG): todos los vídeos, audios, fotos y transcripciones de Whisper del
+  incidente, y `POST incidents/by-device-id/generate`. Migración 0030. 622 tests OK.
+- App: si el análisis no ha empezado, el borrador lo pide al abrirse. Un borrador que ya existe solo
+  se rehace con «Update draft», que pregunta antes si hay cambios del agente. Mientras se rehace no
+  se puede aprobar. Si falla, se conserva el anterior y sus cambios, y se avisa.
+- `CoberturaDelBorrador.kt` (nuevo): piezas usadas, pendientes y no analizadas con su motivo, y aviso
+  de custodia. Nuevo origen «Phone».
+- Volver atrás desde el formulario RMS ya no lo vuelve a abrir (`onApprovalHandled`).
+- 93 tests OK y `assembleDebug` OK. No se ha probado cómo se ve en el teléfono.
+
+**Límite importante: el vídeo de la bodycam NO entra en el informe del teléfono.** La cámara sube con
+su id (`BWC-…/INC_…`) y en el backend es otro incidente. `REC_START` no lleva el id del teléfono ni la
+respuesta trae el de la cámara. Propuesta: que la cámara anuncie su id al empezar a grabar y el
+teléfono mande el enlace firmado; el backend debe comprobar que es el mismo agente (binding).
+
+**Sin terminar o con datos fijos (revisión del 29-nov leyendo el código; no se ha corregido).**
+
+Grave, porque afirma algo que no ha pasado:
+1. «Submit to RMS» no envía nada: `RmsFormViewModel.submit()` espera 1,5 s. `SubmissionSuccessScreen`
+   dice «transmitted» y «Received & Processed», con «21:35 hrs» fijo y «45821-2026» y «04/04/2026» de
+   respaldo. «View in RMS» no hace nada. En el backend, `rms_reference` no lo usa nadie.
+2. Panel `incidents/[id]/rms/page.tsx`, `handleSubmit`: si la aprobación **falla**, abre igualmente
+   «Report Submitted», con los mismos datos fijos (`submitted/page.tsx`).
+3. El QR de testigos es un dibujo aleatorio (`QrPlaceholder`), pero en la cronología del incidente
+   queda «Witness QR generated».
+4. `fakeHash()`: el hash de vídeos y fotos hechos con la bodycam desde la app, y el de lo que no se
+   pudo cifrar, es inventado. Al manifiesto no llega.
+5. Panel: los dos «Regenerate» (`report` y `rms`) y «Generate Report» (`timeline`) solo esperan.
+
+A medias:
+6. Formulario RMS de la app: los objetos incautados siempre salen vacíos y «+ Add seized item» no hace
+   nada (en el panel esa sección también sale siempre vacía). Lo editado ahí no se guarda ni se envía. El
+   borrador aprobado solo está en memoria: se pierde al cerrar la app y no llega a quien supervisa.
+7. Los incidentes del teléfono nunca pasan de «Draft»: el estado del backend no se trae, así que los
+   filtros «Review» y «Done» siempre están vacíos. (`RadioActionButton` no hace nada, pero no se usa.)
+8. Directo con `target=phone`: sin hacer (`DirectoDeSupervision.kt`).
+9. Subida antigua por formulario (`IncidentUploadView`): su vídeo no se puede analizar. Ya fallaba.
+10. Sin hacer en el backend: proveedores whisper y AWS de `INSIGHTS_PROVIDER` y claves KMS.
+    `unified_dashboard_json` nunca se rellena.
+
+Valores fijos:
+11. `IDENTIDAD_DEMO`: tenant «QPD» y release «1.5» en todas las cuentas. `TENANT_SIN_QR` también es QPD.
+12. Id de incidente: «INC-2026-» fijo más 5 cifras al azar. En 2027 seguirá poniendo 2026 y puede
+    repetirse.
+13. Número de caso: 45820 + total de incidentes. Puede repetirse; el formato es decisión de producto.
+14. `OfficerSampleData`: en el directo de un SOS solo se conoce la ficha de dos placas.
+15. Antes de una release de producción: la clave de cifrado de la evidencia es `dev-2026-08`
+    (`EvidenceKeys.kt`) y FLAG_SECURE está desactivado (decisión del usuario).
+16. Video Indexer va fijo en `AdvancedAudio`: de los vídeos se analiza el sonido, **no la imagen**.
+
+Próximo paso: decidir lo de la bodycam y «Submit to RMS»; desplegar el backend con la 0030; y, con el
+visto bueno al coste, probar con un incidente corto.
+
+Commits propuestos (sustituyen a los de la entrada siguiente):
+- AeriaNexusPrototype: `borrador rms con toda la evidencia, generar y actualizar de verdad`
+- aeria-nexus: `analisis de toda la evidencia, generar informe desde el telefono, migracion 0030`
+- aeria-contracts: `generar informe, cobertura del analisis y origen phone_media`
+
+---
+
+## 2026-11-29 — «Generate RMS draft» usa el informe del LLM
+
+El usuario vio que el borrador seguía siendo un texto genérico. Causa: el botón abría siempre
+`INC-001` de `ReportSampleData` y los botones de regenerar solo esperaban (`delay`). La app nunca
+pedía nada. El backend sí redacta la narrativa con un LLM al recibir el vídeo.
+
+Hecho (compila y pasan los tests; sin probar en aparato ni contra un servidor real):
+- Backend: `GET incidents/by-device-id` (aeria-contracts, 29-nov). Solo da lo que subió el propio
+  agente. 7 tests nuevos; suite completa, 580 OK. **Sin desplegar.**
+- `data/InformeBackend.kt` (nuevo, con test): pide el informe por el id del teléfono. La app no
+  llama al LLM: la clave del proveedor no puede ir en el APK.
+- El borrador muestra el estado real y, mientras espera, vuelve a preguntar cada 15 s. Nunca
+  enseña un texto de ejemplo ni una narrativa a medias.
+- Lo que el agente edita en el borrador pasa al formulario RMS (antes se perdía). Solo en memoria.
+- Borrados `ReportSampleData.kt` y los dos botones de regenerar simulados.
+
+Límites que siguen:
+- El LLM solo trabaja con **un vídeo** por incidente (el proxy más reciente al empezar) y Video
+  Indexer va en `AdvancedAudio`: analiza sobre todo lo que se oye. No usa fotos, notas de audio
+  ni las transcripciones de Whisper. Lo que llega después de empezar no se incluye.
+- El origen solo puede ser falcon_core o falcon_lens: un vídeo del teléfono sale con una etiqueta
+  que no es la suya.
+- **«Submit to RMS» sigue simulado** y la confirmación dice «Received & Processed».
+
+Próximo paso: desplegar el backend, comprobar en producción que el worker de Celery y las
+credenciales de Video Indexer y del LLM funcionan (analizar cuesta dinero: avisar antes), instalar
+la debug y probar con un incidente nuevo con vídeo y voz.
+
+Commits propuestos:
+- AeriaNexusPrototype: `borrador rms con el informe del llm del backend, sin datos de ejemplo`
+- aeria-nexus: `informe de incidente por el id del telefono`
+- aeria-contracts: `consulta del informe por el id del telefono`
+
+---
+
+## 2026-11-22 — Directo de supervisión: target=bodycam hecho en el teléfono
+
+El backend tiene hecho live-view.md §1–§4. Al teléfono le toca §2 (live_view en el latido),
+§4 (report) y LIVE_START a la W1. El usuario autorizó solo target=bodycam; el teléfono como
+bodycam queda para más adelante.
+
+Hecho (compila y pasan los tests; sin probar en aparato):
+- `data/DirectoDeSupervision.kt` (nuevo): `LatidoDePresencia` le pasa el `live_view` de cada
+  200. Manda `LIVE_START` por BT v2 en cada latido (renovar) y `LIVE_STOP` cuando la orden falta
+  o caduca, o si hay un SOS del teléfono o no hay respuesta en 20 s.
+- Informa con `POST live-view/<id>/report`. Motivos propios: sos, no_bodycam,
+  bodycam_unreachable (también al perder el BT), timeout y error. Los de la W1 van tal cual.
+- `BodycamRepository` reenvía las líneas `LIVE_*`.
+- target=phone → failed/error, con un TODO de lo que falta.
+- Test: `DirectoDeSupervisionTest` (orden del contrato, token null, línea BT, campos con ':').
+- No se usa `isStreaming` de la bodycam para el SOS: durante el directo podría marcar que
+  emite. Se lo he pedido a la W1.
+
+Estado al cierre del día (foto conjunta de aeria-nexus en la memoria, `desarrollo-total-22-nov`):
+- El backend está desplegado en producción (nexus.aeriaone.com, `d12239b`). La prueba se hace
+  contra producción, no con runserver. El panel solo pide target=bodycam.
+- La W1 tiene el §5 programado (LIVE_OK una vez, renovación sin respuesta, tope de 900 s,
+  streaming:false durante el directo, sin audio por ahora). Es compatible con el teléfono sin cambios.
+- La W1 se volvió a dar de alta en producción (BWC-7D6F) tras perder la identidad al desinstalarla.
+  El Redmi DEV-F12270BC tiene que **volver a emparejarse** con ella.
+- El APK del Redmi (1.23-debug-20261121-2145) NO lleva el directo: reinstalar la debug con `-r`
+  antes de probar.
+
+Pendiente:
+1. Reinstalar la debug en el Redmi, emparejarlo de nuevo con la W1 (que desaparezca «Not
+   trusted») y probar el directo desde el Live Map.
+2. target=phone (TODO en `DirectoDeSupervision.motivoParaNoEmpezar`).
+3. Decidir si el teléfono muestra la banda «Supervisor viewing» con target=bodycam (la pregunta
+   al usuario sigue sin respuesta).
+4. El aviso por data stream (§3, `live_view_poke`), que el panel aún no manda.
+5. La prueba del PTT mientras se graba, el diagnóstico del A56 y la transcripción de la W1 en la bóveda.
+
+Commit propuesto: `directo de supervision de la bodycam desde el latido de presencia`.
+
+---
+
+## 2026-11-21 — Instalación en el Redmi
+
+- El teléfono conectado era el Redmi (u4vcjv7xeubiljhu), junto a la W1, y no tenía Aeria Nexus
+  instalada: sin transcripciones ni bóveda que diagnosticar.
+- Debug compilado desde main (en Git Bash hace falta JAVA_HOME con el jbr de Android Studio).
+  MIUI rechaza `adb install` (INSTALL_FAILED_USER_RESTRICTED): falta activar «Instalar vía USB».
+
+Instalado a las 22:15 (1.23-debug-20261121-2145), aceptando el aviso de MIUI en pantalla.
+Próximo paso: alta por QR contra nexus.aeriaone.com, PIN y emparejar la W1 por BT v2. Después,
+un incidente de prueba en la W1 para ver si su transcripción llega a files/transcripts/bodycam/.
+
+---
+
+## 2026-11-20 — Diagnóstico: la transcripción ya no aparece (sin tocar código)
+
+Encargo del backend. Solo lectura, sin aparato conectado.
+- Teléfono: Whisper sigue lanzándose al cerrar la grabación y lee el MP4 en claro (no el
+  .fev). Se guarda en `transcripts/<base>.transcript.json.fev` y solo se pinta en la Bóveda,
+  con el chip TEXT, que exige que la evidencia sea `openable` (envoltorio de la bóveda actual).
+- Sospechoso A: una bóveda reiniciada o un alta nueva (bóveda con el PIN, 726cffb) deja la
+  evidencia anterior en «NO KEY» y oculta TEXT aunque la transcripción exista.
+- Sospechoso B (bodycam): con el canal BT v2, el teléfono ignora las líneas en claro. Si la
+  W1 manda TRANSCRIPT*/UPLOADS sin cifrar, o contesta TRANSCRIPT_ERROR tras su cambio del
+  25-oct, se pierden en silencio.
+- Ningún commit desde el 25-oct toca `data/transcript/`. El «LINKED TRANSCRIPT» del
+  borrador del informe es de ejemplo.
+
+La transcripción de bodycam se ve aunque no se pueda abrir: sale con «NO KEY», sin depender del vídeo de la W1. La lista de la Bóveda no se recarga sola al llegar una nueva.
+
+Próximo paso: con el A56 conectado, mirar el logcat (Transcripcion, TranscripcionBodycam,
+BodycamRepository…) y `files/transcripts/`.
+
+---
+
+## 2026-11-20 — Consulta del backend: directo a demanda desde el Live Map (sin programar)
+
+Solo respuesta por mensaje a la sesión aeria-nexus; ni una línea de código.
+- Hoy el teléfono recibe del servidor por el data stream de Agora (JSON con `type`;
+  los tipos desconocidos se ignoran; sin autenticar el remitente) y por la respuesta del
+  latido (solo `next_in_s`, acotado a 10–300 s). Sin FCM ni RTM.
+- Propuesta: la orden por data stream (el panel entra como host) y `live_view` en el
+  latido como respaldo y fuente de verdad. Publicar con `startCameraPublish` sin
+  `activateSos`.
+- No cortar una grabación CameraX por un directo pedido (responder `camera_busy`).
+- Bodycam: `STREAM_START/STOP` existen, pero todo vídeo de bodycam se trata como SOS en
+  los teléfonos y corta la grabación local. Hay que marcar el directo (cambio con BodyCamServer).
+- Aviso al agente: propuesta de banda discreta y sin sonido; lo decide el usuario.
+
+Decisiones del usuario (llegan por el backend): banda «Supervisor viewing» sin sonido ni
+confirmación, CON audio, y NO cortar la grabación del incidente (grabar y emitir a la vez).
+Viabilidad respondida, sin programar:
+- Vídeo: ImageAnalysis 640x360 en el CameraController + createCustomVideoTrack de Agora
+  (no setExternalVideoSource global). Falta comprobar en el A56 la combinación de flujos.
+- Audio: no se sabe si CameraX y Agora pueden tomar el micro a la vez. Prueba sin código:
+  grabar un vídeo de incidente y abrir el PTT con otro aparato escuchando.
+- Escollo: en segundo plano hace falta RadioService con tipo camera|microphone. Sin la
+  pantalla del incidente abierta no hay CameraX: el directo lo haría la cámara de Agora.
+- Bodycam: el anuncio live_view vale con una espera de ~1 s, un `emergency` explícito si
+  pulsan el 133 y caducidad del anuncio; LIVE_START no debe parar la grabación de la W1.
+
+Tarde: el backend escribió `aeria-contracts/live-view.md` (borrador). Cada directo va en
+su propio canal `live_<request_id>` (joinChannelEx), así que desaparece la marca live_view.
+Revisión enviada, siete puntos:
+- el ejemplo usa el uid viejo de la W1;
+- en la conexión aparte hacen falta el cifrado y el doble flujo propios (`...Ex`);
+- el panel inflaría el contador de conectados del teléfono;
+- el teléfono debe usar el uid que trae la orden;
+- tipos camera|microphone del servicio solo con los permisos concedidos;
+- orden de parada ante un SOS;
+- informar `bodycam_unreachable` al perder el BT.
+
+El backend recogió los siete puntos en el contrato y añadió el motivo `no_permission`.
+Tras un failed o un ended deja de mandar live_view; un reintento lleva un request_id nuevo.
+
+Próximo paso: la prueba del PTT mientras se graba (no había ningún aparato conectado) y
+que el usuario apruebe el contrato antes de programar.
+
+---
+
+## 2026-11-13 — Latido de presencia para el Live Map (encargo del backend, 11-nov)
+
+Contrato: aeria-contracts `presence.md` (openapi 0.14.x). Compila y pasan los tests;
+**sin probar en aparato ni contra backend** (el local no estaba levantado y el certificado
+de nexus.aeriaone.com seguía caducado).
+
+- `data/LatidoDePresencia.kt` (nuevo): `POST {api_url}presence` con el token de sesión cada
+  30 s, o lo que diga `next_in_s` (acotado a 10–300 s). Si falla, se pierde sin reintentos.
+  Con un 401 deja de latir hasta que haya otro token. Sin sesión, o con la `sos_only` de un
+  suspendido, no se manda nada (`config.token()` es null).
+- Cuerpo: `at`, `app_state` (solo `foreground` si hay una pantalla delante), batería y si
+  carga, el último fix (`latitude`/`longitude`/`accuracy_m`/`position_at`, omitidos sin
+  fix), y `bwc_id` + `bodycam` (`recording`/`connected`/`disconnected`) solo si hay una
+  bodycam elegida o atada.
+- Lo arranca `RadioService`, que ya vive exactamente lo que dura la sesión de turno. GPS
+  propio cada 15 s / 10 m mientras dure (el del mapa va al segundo).
+- `RadioService` pasa a `specialUse|location` (+ permiso `FOREGROUND_SERVICE_LOCATION`):
+  así hay posición en segundo plano sin pedir «ubicación siempre». Android solo lo deja
+  con el permiso de ubicación ya concedido y arrancando desde primer plano; si no, cae a
+  `specialUse` solo y la posición llega únicamente con la app delante.
+- `LocationRepository.locationUpdates()` admite intervalo y distancia (por defecto, igual).
+- Test: `LatidoDePresenciaTest` (cuerpo del ejemplo del contrato, omisiones, `next_in_s`).
+
+Tarde: certbot fallaba por `www.nexus.aeriaone.com` sin DNS en el server_name; lo quitó la
+sesión del backend (push e437044) y desde las 15:09 UTC el certificado vale hasta el
+11-feb-2027 (YE1 → Root YE → X2 → X1). El A56 solo trae X1 y X2 como raíces, así que el
+anclaje de `ConexionBackend` lo acepta. Debug instalado en el A56 (ubicación concedida con
+`pm grant`); sesión abierta a las 16:11 y `RadioService` en primer plano con tipos
+`specialUse|location` (verificado con dumpsys). Que lleguen los POST no está confirmado:
+el latido no dejaba log al ir bien. Añadido un `Log.d` por latido (código, si lleva fix e
+intervalo; nunca la posición), compilado y **sin instalar** todavía (reinstalar obliga a
+meter el PIN otra vez).
+
+Próximo paso: confirmar los POST (log del latido o registro de nginx del servidor) y que el
+agente sale en el Live Map, con la app delante y en segundo plano.
+
+## 2026-11-03 — Diagnóstico: datos de ejemplo que siguen vivos (sin tocar código)
+
+El usuario vio "Carlos Mendez" al sacar el informe de un incidente con vídeo, ya con su cuenta.
+Causa: `AppNavHost.kt:354` manda SIEMPRE "Generate report" a `draftReport("INC-001")`, el caso
+de ejemplo de `ReportSampleData` (borrador, RMS y pantalla de enviado son 100 % demo:
+Mendez/Torres, narrativa, sospechosos, evidencias). El incidente real (Room, manifiesto,
+sello, SOS) sí usa el perfil de la sesión.
+Otros restos de demo encontrados:
+- `IdentityRepository.IDENTIDAD_DEMO`: tenant "QPD" y release "1.5" se usan para TODAS las
+  cuentas (identidadBase) → van a la auditoría y a la atadura de la bodycam. userId cae a
+  cmendez y deviceId a DEV-92A71C si faltan en prefs (solo simulador debug).
+- `OfficerSampleData`: padrón fijo de placas (P-4471 Mendez, P-3318 Torres) para rotular SOS ajenos.
+- Hash simulado (`fakeHash`) en el vídeo de la bodycam (`stopRecording`) y en fotos sin cifrar.
+- `TENANT_SIN_QR = "QPD"` en altas sin QR (debug).
+Próximo paso: que el usuario decida qué hacer con el flujo de informe (ocultar el botón o
+generar el informe a partir del incidente real) y con tenant/release.
+
 ## 2026-11-02 (6) — Release 1.22 (code 23) generado a petición del usuario
 
 `app/build/outputs/apk/release/app-release.apk` (159 MB), firmado con la clave FalconOne

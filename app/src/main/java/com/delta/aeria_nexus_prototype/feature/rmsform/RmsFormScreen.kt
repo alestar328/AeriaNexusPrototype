@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -124,7 +123,6 @@ fun RmsFormScreen(
                     uiState = uiState,
                     onToggleEdit = viewModel::toggleEditingNarrative,
                     onNarrativeChange = viewModel::onNarrativeChange,
-                    onRegenerate = viewModel::regenerate,
                     onNext = { viewModel.goToStep(RmsStep.SUSPECTS) },
                 )
                 RmsStep.SUSPECTS -> SuspectsStep(
@@ -285,7 +283,6 @@ private fun InformationStep(
     uiState: RmsFormUiState,
     onToggleEdit: () -> Unit,
     onNarrativeChange: (String) -> Unit,
-    onRegenerate: () -> Unit,
     onNext: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -347,7 +344,6 @@ private fun InformationStep(
             uiState = uiState,
             onToggleEdit = onToggleEdit,
             onNarrativeChange = onNarrativeChange,
-            onRegenerate = onRegenerate,
         )
 
         StepNavigation(nextLabel = "Next: Suspects", onNext = onNext)
@@ -360,7 +356,6 @@ private fun NarrativeBlock(
     uiState: RmsFormUiState,
     onToggleEdit: () -> Unit,
     onNarrativeChange: (String) -> Unit,
-    onRegenerate: () -> Unit,
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -385,31 +380,9 @@ private fun NarrativeBlock(
                     modifier = Modifier.size(16.dp),
                 )
             }
-            IconButton(onClick = onRegenerate, enabled = !uiState.isRegenerating) {
-                Icon(
-                    Icons.Filled.Refresh,
-                    contentDescription = "Regenerate narrative",
-                    tint = TextoSecundario,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
         }
 
         when {
-            uiState.isRegenerating -> {
-                CardSurface {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(1f, 0.85f, 0.9f, 0.7f).forEach { ancho ->
-                            Spacer(
-                                Modifier
-                                    .fillMaxWidth(ancho)
-                                    .height(12.dp)
-                                    .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(4.dp)),
-                            )
-                        }
-                    }
-                }
-            }
             uiState.isEditingNarrative -> {
                 OutlinedTextField(
                     value = uiState.narrativeText,

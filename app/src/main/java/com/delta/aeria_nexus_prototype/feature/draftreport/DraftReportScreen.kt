@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -44,9 +44,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.delta.aeria_nexus_prototype.data.EstadoDelInforme
 import com.delta.aeria_nexus_prototype.data.model.ConfidenceLevel
 import com.delta.aeria_nexus_prototype.data.model.NarrativeSegment
 import com.delta.aeria_nexus_prototype.data.model.ReportIncident
@@ -66,7 +68,7 @@ import com.delta.aeria_nexus_prototype.ui.theme.TextoTerciario
 import com.delta.aeria_nexus_prototype.ui.theme.VerdeOk
 
 /**
- * Borrador de reporte generado por IA. Cada parrafo se resalta segun la
+ * Borrador que la IA de AeriaOne redacta con la evidencia subida. Cada parrafo se resalta segun la
  * confianza de la IA y al tocarlo se muestra su evidencia enlazada.
  */
 @Composable
@@ -81,30 +83,36 @@ fun DraftReportScreen(
     // Al confirmarse la aprobacion se navega al formulario RMS.
     LaunchedEffect(uiState.approved) {
         if (uiState.approved && incident != null) {
+            viewModel.onApprovalHandled()
             onApproved(incident.id)
         }
     }
 
-    if (incident == null) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text("Incident not found.", color = TextoSecundario, fontSize = 14.sp)
-        }
+    // Mientras se rehace, el borrador anterior no se puede editar ni aprobar.
+    if (incident == null || uiState.isLoading) {
+        InformeNoDisponible(
+            mensaje = mensajeSinBorrador(uiState),
+            estaCargando = uiState.isLoading,
+            sePuedeGenerar = uiState.cobertura?.sePuedeGenerar == true,
+            onBack = onBack,
+            onRetry = viewModel::cargar,
+            onGenerate = viewModel::generar,
+        )
         return
+    }
+    if (uiState.confirmarActualizacion) {
+        ConfirmarActualizacionDialog(
+            onConfirm = viewModel::confirmarGenerar,
+            onDismiss = viewModel::cancelarActualizacion,
+        )
     }
 
     Column(Modifier.fillMaxSize()) {
         ReportHeader(
             incident = incident,
             isEditing = uiState.isEditing,
-            isRegenerating = uiState.isRegenerating,
-            isApproving = uiState.isApproving,
             onBack = onBack,
             onToggleEdit = viewModel::toggleEditing,
-            onRegenerate = viewModel::regenerate,
             onApprove = viewModel::approve,
         )
         ConfidenceLegend(incident.narrative)
@@ -117,6 +125,15 @@ fun DraftReportScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            uiState.cobertura?.let { cobertura ->
+                CoberturaDelBorrador(
+                    cobertura = cobertura,
+                    aviso = avisoSobreElBorrador(uiState),
+                    onUpdate = viewModel::generar,
+                )
+            } ?: avisoSobreElBorrador(uiState)?.let { aviso ->
+                Text(text = aviso, color = TextoSecundario, fontSize = 14.sp)
+            }
             ReportInfoHeader(incident)
 
             Column {
@@ -127,20 +144,16 @@ fun DraftReportScreen(
                     fontSize = 11.sp,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
-                if (uiState.isRegenerating) {
-                    RegeneratingPlaceholder()
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        incident.narrative.forEach { segmento ->
-                            NarrativeParagraph(
-                                segment = segmento,
-                                text = uiState.editedTexts[segmento.id] ?: segmento.text,
-                                isSelected = segmento.id == uiState.selectedSegmentId,
-                                isEditing = uiState.isEditing,
-                                onClick = { viewModel.toggleSegment(segmento.id) },
-                                onTextChange = { viewModel.onSegmentTextChange(segmento.id, it) },
-                            )
-                        }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    incident.narrative.forEach { segmento ->
+                        NarrativeParagraph(
+                            segment = segmento,
+                            text = uiState.editedTexts[segmento.id] ?: segmento.text,
+                            isSelected = segmento.id == uiState.selectedSegmentId,
+                            isEditing = uiState.isEditing,
+                            onClick = { viewModel.toggleSegment(segmento.id) },
+                            onTextChange = { viewModel.onSegmentTextChange(segmento.id, it) },
+                        )
                     }
                 }
             }
@@ -156,21 +169,98 @@ fun DraftReportScreen(
 
 
     // Hoja inferior con la evidencia del parrafo seleccionado.
-    val seleccionado = incident?.narrative?.find { it.id == uiState.selectedSegmentId }
+    val seleccionado = incident.narrative.find { it.id == uiState.selectedSegmentId }
     if (seleccionado != null) {
         LinkedEvidenceSheet(segment = seleccionado, onDismiss = viewModel::clearSelection)
     }
+}
+
+/** Lo que se ve mientras no hay informe. Nunca se rellena con un texto de ejemplo. */
+@Composable
+private fun InformeNoDisponible(
+    mensaje: String,
+    estaCargando: Boolean,
+    sePuedeGenerar: Boolean,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onGenerate: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextoPrincipal)
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            if (estaCargando) {
+                CircularProgressIndicator(color = AzulPrimario)
+            }
+            Text(
+                text = mensaje,
+                color = TextoSecundario,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+            )
+            if (!estaCargando) {
+                Button(
+                    onClick = if (sePuedeGenerar) onGenerate else onRetry,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
+                ) {
+                    Text(if (sePuedeGenerar) "Generate draft" else "Check again")
+                }
+            }
+        }
+    }
+}
+
+private fun mensajeSinBorrador(uiState: DraftReportUiState): String {
+    val rechazo = uiState.respuesta?.let { mensajeDe(it) }
+    val seHaParado = uiState.estado == EstadoDelInforme.ANALIZANDO && !uiState.isLoading
+    return when {
+        rechazo != null -> rechazo
+        seHaParado -> "The analysis seems to have stopped. You can start it again."
+        else -> mensajeDe(uiState.estado)
+    }
+}
+
+/** Por que no se pudo actualizar el borrador que se esta viendo, si es el caso. */
+private fun avisoSobreElBorrador(uiState: DraftReportUiState): String? {
+    val noEsElNuevo = uiState.estado != EstadoDelInforme.LISTO
+    return uiState.respuesta?.let { mensajeDe(it) }
+        ?: if (noEsElNuevo) "This is the previous draft. ${mensajeDe(uiState.estado)}" else null
+}
+
+private fun mensajeDe(estado: EstadoDelInforme?): String = when (estado) {
+    null, EstadoDelInforme.LISTO -> "Requesting the report from AeriaOne…"
+    EstadoDelInforme.ANALIZANDO ->
+        "AeriaOne is analyzing the evidence. This can take several minutes; the draft will appear here."
+    EstadoDelInforme.SIN_EMPEZAR ->
+        "The analysis has not started yet. Check that the evidence has finished uploading."
+    EstadoDelInforme.SIN_NARRATIVA ->
+        "The analysis finished, but it found nothing to write a draft from."
+    EstadoDelInforme.ANALISIS_FALLIDO ->
+        "AeriaOne could not analyze this incident. If it fails again, contact your supervisor."
+    EstadoDelInforme.NO_SUBIDO ->
+        "AeriaOne has no evidence for this incident yet. Check that the upload has finished."
+    EstadoDelInforme.SIN_SESION ->
+        "No AeriaOne session with access to this report. Connect to the network, unlock the app again and retry."
+    EstadoDelInforme.ERROR ->
+        "The report could not be retrieved from AeriaOne. Check the connection. " +
+            "If it keeps failing, contact your supervisor."
 }
 
 @Composable
 private fun ReportHeader(
     incident: ReportIncident,
     isEditing: Boolean,
-    isRegenerating: Boolean,
-    isApproving: Boolean,
     onBack: () -> Unit,
     onToggleEdit: () -> Unit,
-    onRegenerate: () -> Unit,
     onApprove: () -> Unit,
 ) {
     Row(
@@ -205,29 +295,12 @@ private fun ReportHeader(
                 modifier = Modifier.size(18.dp),
             )
         }
-        IconButton(onClick = onRegenerate, enabled = !isRegenerating) {
-            Icon(
-                Icons.Filled.Refresh,
-                contentDescription = "Regenerate report",
-                tint = TextoSecundario,
-                modifier = Modifier.size(18.dp),
-            )
-        }
         Button(
             onClick = onApprove,
-            enabled = !isApproving,
             colors = ButtonDefaults.buttonColors(containerColor = VerdeOk.copy(alpha = 0.9f)),
             shape = RoundedCornerShape(8.dp),
         ) {
-            if (isApproving) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    strokeWidth = 2.dp,
-                    color = Color.White,
-                )
-            } else {
-                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(14.dp))
-            }
+            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
             Text("Approve", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -321,21 +394,6 @@ private fun LabeledValue(label: String, value: String, mono: Boolean = false) {
             fontWeight = FontWeight.Medium,
             fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
         )
-    }
-}
-
-@Composable
-private fun RegeneratingPlaceholder() {
-    // Barras grises simulando texto mientras la IA regenera el reporte.
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(1f, 0.85f, 0.95f, 0.75f, 0.9f).forEach { ancho ->
-            Spacer(
-                Modifier
-                    .fillMaxWidth(ancho)
-                    .height(14.dp)
-                    .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(4.dp)),
-            )
-        }
     }
 }
 

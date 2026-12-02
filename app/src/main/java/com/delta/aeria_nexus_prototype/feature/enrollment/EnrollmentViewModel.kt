@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.identity.AlmacenDeInvitacion
 import com.delta.aeria_nexus_prototype.data.identity.AltaDeTerminal
+import com.delta.aeria_nexus_prototype.data.identity.ClaveEnKeystore
 import com.delta.aeria_nexus_prototype.data.identity.CredentialRepository
 import com.delta.aeria_nexus_prototype.data.identity.DeviceAttributes
 import com.delta.aeria_nexus_prototype.data.identity.DevicePosture
@@ -333,7 +334,11 @@ class EnrollmentViewModel(
         // El telefono queda acreditado, pero el alta NO ha terminado: falta la
         // credencial del agente, que es el workflow 3.
         identity.altaDeTerminalCompletada(alta.deviceId)
-        hecho(IDENTIDAD, "${alta.deviceId} · assigned by AeriaOne")
+        // La camara recibe el CN del certificado y AeriaOne el device_id: si no coinciden,
+        // la atadura y la sesion hablan de dos terminales. Se avisa sin frenar el alta.
+        val coincide = ClaveEnKeystore.terminal.commonNameDelCertificado() == alta.deviceId
+        val aviso = if (coincide) "" else " · WARNING: certificate name differs, tell support"
+        hecho(IDENTIDAD, "${alta.deviceId} · assigned by AeriaOne$aviso")
     }
 
     /**

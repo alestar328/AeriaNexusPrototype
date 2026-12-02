@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.delta.aeria_nexus_prototype.BodycamService
@@ -18,7 +19,6 @@ import java.io.BufferedInputStream
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
-import java.io.OutputStream
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +49,7 @@ import com.delta.aeria_nexus_prototype.data.audit.TipoEvento
 import com.delta.aeria_nexus_prototype.data.identity.BindingActivo
 import com.delta.aeria_nexus_prototype.data.identity.BindingPeriferico
 import com.delta.aeria_nexus_prototype.data.identity.ClaveEnKeystore
+import com.delta.aeria_nexus_prototype.data.identity.IamClient
 import com.delta.aeria_nexus_prototype.data.identity.CanalCifrado
 import com.delta.aeria_nexus_prototype.data.identity.EmparejamientoDelTelefono
 import com.delta.aeria_nexus_prototype.data.identity.IamException
@@ -77,6 +78,8 @@ data class SubidaDeEvidencia(
     val pendiente: Boolean,
     /** `none`, `working`, `ready` o `failed` (TRANSCRIPT-FORMAT.md §7 de BodyCamServer). */
     val transcripcion: String = "none",
+    /** Como va la subida (§5.3 y §5.4); null si la camara no lo sabe. */
+    val progreso: ProgresoDeSubida? = null,
 )
 
 /**
@@ -131,7 +134,6 @@ class BodycamRepository(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var socket: BluetoothSocket? = null
-    private var output: OutputStream? = null
 
     private val _enlaceAutenticado = MutableStateFlow(EnlaceAutenticado.DESCONOCIDO)
     val enlaceAutenticado: StateFlow<EnlaceAutenticado> = _enlaceAutenticado.asStateFlow()
@@ -155,31 +157,13 @@ class BodycamRepository(
     private var emparejamiento: EmparejamientoDelTelefono? = null
     private var inicioDelEmparejamientoMillis = 0L
 
-    /**
-     * Canal cifrado con la camara (workflow 31 v2). Con el puesto, todo lo que se
-     * manda va cifrado y una linea en claro de la camara se descarta. Null sin
-     * emparejamiento, o con una camara que no lo completa (modo transicion: se
-     * sigue hablando en claro, como antes).
-     */
-    @Volatile private var canal: CanalCifrado? = null
-
-    /**
-     * Comandos que llegaron mientras se emparejaba. No pueden salir en claro justo
-     * antes de que el canal se cifre (la camara ya los rechazaria), asi que esperan
-     * al resultado y salen despues por el canal que toque. STATUS no se guarda: el
-     * poll manda otro enseguida.
-     */
-    private val enEspera = mutableListOf<String>()
+    private val salida = SalidaDeBodycam(estaEmparejando = { emparejamiento != null })
 
     /** Declaracion enviada a la camara mientras se espera su BIND_OK. */
     private var pendienteDeAtar: BindingPeriferico.Declaracion? = null
 
     // Coordina connect/disconnect con el ciclo de vida del bucle de conexion.
     private val lock = Any()
-
-    // Lock propio de escritura: una escritura atascada en un enlace muerto
-    // no debe retener a connect/disconnect (que corren en el hilo de UI).
-    private val writeLock = Any()
 
     // True mientras el usuario quiera el enlace; el bucle reintenta hasta
     // que vuelva a false (desconexion manual) o el Bluetooth no este.
@@ -263,6 +247,11 @@ class BodycamRepository(
     private val _respuestasTokenVisor = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val lineasDeTranscripcion: SharedFlow<String> = _lineasDeTranscripcion.asSharedFlow()
 
+    // LIVE_OK:, LIVE_FAIL: y LIVE_ENDED: del directo de supervision (live-view.md §5).
+    // Las atiende DirectoDeSupervision.
+    private val _lineasDeDirecto = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val lineasDeDirecto: SharedFlow<String> = _lineasDeDirecto.asSharedFlow()
+
     /**
      * Unidad conectada (`BWC-896E`), del campo unit_id del STATUS. Null si la camara
      * aun no lo manda: sin ella, un INC_000032 no distingue de que camara es.
@@ -273,8 +262,16 @@ class BodycamRepository(
     // Subidas de evidencia de la bodycam, de la respuesta UPLOADS: a UPLOAD_LIST.
     // No llega en el STATUS periodico a proposito: la lista puede tener decenas de
     // incidentes y no cambia sola cada 5 segundos, asi que se pide cuando se mira.
-    private val _subidas = MutableStateFlow<List<SubidaDeEvidencia>>(emptyList())
-    val subidas: StateFlow<List<SubidaDeEvidencia>> = _subidas.asStateFlow()
+    private val subidasDeLaConexion = SubidasDeLaConexion()
+    val subidas: StateFlow<ListaDeSubidas?> = subidasDeLaConexion.lista
+
+    // Cada cambio de estado de una subida, con la unidad: alimenta los avisos (§5.4).
+    private val _cambiosDeSubida = MutableSharedFlow<Pair<String, ProgresoDeSubida>>(extraBufferCapacity = 16)
+    val cambiosDeSubida: SharedFlow<Pair<String, ProgresoDeSubida>> = _cambiosDeSubida.asSharedFlow()
+
+    // Ultimo GPS de la camara (TOR linea 10). Se borra con el enlace y con un STATUS sin gps.
+    @Volatile private var fixGps: FixDeBodycam? = null
+    @Volatile private var conexionEnCurso: ConexionBodycam? = null
 
     /** True si los permisos Bluetooth de runtime ya estan concedidos. */
     fun hasBluetoothPermission(): Boolean {
@@ -376,8 +373,8 @@ class BodycamRepository(
 
             // Se lee en cada intento: si el agente cambia de bodycam con el bucle
             // vivo, el siguiente intento ya va a la nueva.
-            val mac = _bodycamElegida.value?.mac
-            if (mac == null) {
+            val elegida = _bodycamElegida.value
+            if (elegida == null) {
                 synchronized(lock) {
                     linkWanted = false
                     connectionJob = null
@@ -388,7 +385,7 @@ class BodycamRepository(
             _state.value = BodycamState.CONNECTING
             val nuevoSocket = try {
                 adapter.cancelDiscovery()
-                createSocket(adapter.getRemoteDevice(mac))
+                createSocket(adapter.getRemoteDevice(elegida.mac))
                     .also { it.connect() }
             } catch (e: Exception) {
                 Log.w(TAG, "Intento de conexion fallido: ${e.message}")
@@ -400,13 +397,21 @@ class BodycamRepository(
                 continue
             }
 
-            intentosFallidos = 0
+            // El nombre sale de la camara a la que se ha llamado: la elegida puede
+            // haber cambiado mientras se conectaba.
+            val conexion = ConexionBodycam(elegida.nombre)
             socket = nuevoSocket
-            output = nuevoSocket.outputStream
+            salida.abrir(nuevoSocket.outputStream, conexion)
+            subidasDeLaConexion.empezar(conexion)
+            conexionEnCurso = conexion
             lastRxMillis = System.currentTimeMillis()
+            val abiertaEnMillis = SystemClock.elapsedRealtime()
+            // Emparejar ANTES de anunciar CONNECTED: quien espera ese estado manda
+            // enseguida UPLOAD_LIST o SOS_TONE, y sin emparejamiento en curso saldrian en
+            // claro. Con el en marcha, esos comandos esperan al canal cifrado.
+            iniciarEmparejamiento()
             _state.value = BodycamState.CONNECTED
             Log.i(TAG, "Bodycam conectada")
-            iniciarEmparejamiento()
 
             // El poll de STATUS y el watchdog viven solo mientras dura esta
             // conexion; readUntilClosed bloquea hasta que el enlace se cae.
@@ -414,13 +419,18 @@ class BodycamRepository(
                 launch { statusPollLoop() }
                 launch { watchdogLoop() }
             }
-            readUntilClosed(nuevoSocket)
+            readUntilClosed(nuevoSocket, conexion)
             vigilantes.cancel()
+            // Se mira antes de cerrar, que deja el enlace en DESCONOCIDO. Una camara que
+            // corta enseguida y sin autenticar (o un equipo falso) no se reintenta cada segundo.
+            val fueEstable = _enlaceAutenticado.value == EnlaceAutenticado.SI ||
+                SystemClock.elapsedRealtime() - abiertaEnMillis >= CONEXION_ESTABLE_MILLIS
             closeQuietly()
+            intentosFallidos = if (fueEstable) 0 else intentosFallidos + 1
 
             if (linkWanted) {
                 Log.i(TAG, "Enlace con la bodycam perdido, reintentando…")
-                delay(RETRY_AFTER_DROP_MILLIS)
+                delay(if (fueEstable) RETRY_AFTER_DROP_MILLIS else reconnectDelayMillis(intentosFallidos))
             }
         }
         _state.value = BodycamState.DISCONNECTED
@@ -450,31 +460,22 @@ class BodycamRepository(
     }
 
     /** Envia un comando del protocolo; el salto de linea se agrega aqui. */
-    fun sendCommand(command: String) {
-        scope.launch { escribir(command) }
+    fun sendCommand(command: String) = enviar(ComandoDeBodycam(command))
+
+    private fun enviar(comando: ComandoDeBodycam) {
+        scope.launch { escribir(comando) }
     }
 
+    private fun escribir(command: String) = escribir(ComandoDeBodycam(command))
+
     /**
-     * Escribe [command] en el hilo que llama. Cada sendCommand va en su propia
+     * Escribe [comando] en el hilo que llama. Cada sendCommand va en su propia
      * corrutina y no garantiza el orden; quien necesita que varias ordenes salgan
      * una detras de otra (ver [soltar]) usa esto directamente.
      */
-    private fun escribir(command: String) {
+    private fun escribir(comando: ComandoDeBodycam) {
         try {
-            // Un solo escritor a la vez: sin esto, comandos concurrentes
-            // podrian entrelazar sus bytes dentro de la misma linea. Con el
-            // canal cifrado, ademas, el contador del IV tiene que avanzar en el
-            // mismo orden en que salen los bytes: se cifra aqui dentro.
-            synchronized(writeLock) {
-                val activo = canal
-                if (activo == null && emparejamiento != null && !command.startsWith("AUTH_")) {
-                    if (command != "STATUS") enEspera += command
-                    return
-                }
-                val linea = activo?.cifrar(command) ?: command
-                output?.write("$linea\n".toByteArray(Charsets.UTF_8))
-                output?.flush()
-            }
+            salida.escribir(comando)
         } catch (e: IOException) {
             // El cierre despierta a readUntilClosed y dispara el reintento.
             closeQuietly()
@@ -482,13 +483,13 @@ class BodycamRepository(
     }
 
     /** Lee lineas del socket hasta que la conexion se pierda o se cierre. */
-    private fun readUntilClosed(activeSocket: BluetoothSocket) {
+    private fun readUntilClosed(activeSocket: BluetoothSocket, conexion: ConexionBodycam) {
         try {
             val reader = BufferedReader(InputStreamReader(activeSocket.inputStream))
             var linea: String?
             while (reader.readLine().also { linea = it } != null) {
                 lastRxMillis = System.currentTimeMillis()
-                linea?.trim()?.takeIf { it.isNotEmpty() }?.let(::abrir)?.let(::handleLine)
+                linea?.trim()?.takeIf { it.isNotEmpty() }?.let(::abrir)?.let { handleLine(it, conexion) }
             }
         } catch (e: IOException) {
             // Fin normal de la conexion: el bucle decide si reintenta.
@@ -503,7 +504,7 @@ class BodycamRepository(
      * contador desincronizado, y se corta el enlace para volver a emparejar.
      */
     private fun abrir(linea: String): String? {
-        val activo = canal
+        val activo = salida.canal
         if (activo == null) {
             if (linea.startsWith(CanalCifrado.PREFIJO)) Log.w(TAG, "Trama cifrada sin canal acordado: ignorada")
             return linea.takeUnless { it.startsWith(CanalCifrado.PREFIJO) }
@@ -592,7 +593,7 @@ class BodycamRepository(
                 // El canal ANTES de marcar el enlace: marcarlo dispara prestarToken
                 // en otra corrutina, y el token no puede salir en claro. Mismo
                 // cerrojo que las escrituras, para que ninguna quede a medias.
-                synchronized(writeLock) { canal = resultado.canal }
+                salida.cifrarCon(resultado.canal)
                 marcarEnlace(EnlaceAutenticado.SI, "${resultado.bwcId} · ${resultado.sujeto} · canal cifrado")
                 // El emparejamiento dice QUE camara es; la atadura dice A QUIEN
                 // sirve. Son dos cosas distintas y esta es la segunda.
@@ -615,8 +616,7 @@ class BodycamRepository(
      * aceptando y no mandarlo dejaria al agente sin su REC_START.
      */
     private fun soltarEnEspera() {
-        val pendientes = synchronized(writeLock) { enEspera.toList().also { enEspera.clear() } }
-        pendientes.forEach(::sendCommand)
+        salida.sacarEnEspera().forEach(::enviar)
     }
 
     /**
@@ -655,6 +655,11 @@ class BodycamRepository(
             EnlaceAutenticado.SI -> Log.i(TAG, "Enlace autenticado con $motivo")
             EnlaceAutenticado.RECHAZADO -> Log.e(TAG, "ENLACE NO FIABLE: $motivo")
             else -> Log.w(TAG, "Enlace sin autenticar: $motivo")
+        }
+        // Fase 1 del plan del PIN: el corte esta programado pero APAGADO hasta que el
+        // usuario lo active (fase 4). Cerrar el socket hace que el bucle reintente con espera.
+        if (estado == EnlaceAutenticado.RECHAZADO && CORTAR_ENLACE_NO_FIABLE) {
+            try { socket?.close() } catch (_: IOException) {}
         }
     }
 
@@ -808,7 +813,8 @@ class BodycamRepository(
         val declaracion = BindingPeriferico.declaracion(
             bindingId = BindingPeriferico.nuevoId(),
             userId = identidad.userId,
-            deviceId = identidad.deviceId,
+            // El mismo que el AUTH_HELLO (CN del certificado): la camara compara los dos.
+            deviceId = ClaveEnKeystore.terminal.commonNameDelCertificado() ?: identidad.deviceId,
             bwcId = bwcId,
             tenant = identidad.tenant,
             oficial = oficial,
@@ -842,6 +848,8 @@ class BodycamRepository(
             combine(_binding, sesionBackend.actual) { atadura, _ -> atadura }
                 .collectLatest { atadura ->
                     if (atadura == null || atadura.idEnBackend != null) return@collectLatest
+                    // Con un token nuevo se repetiria el mismo id y la misma respuesta.
+                    if (atadura.bindingId in declaracionesDescartadas) return@collectLatest
                     // La sesion restringida de un suspendido no trae el alcance de
                     // emparejar: token() la oculta y no se llega a pedir.
                     val token = sesionBackend.token() ?: return@collectLatest
@@ -853,6 +861,10 @@ class BodycamRepository(
                         _camaraEnCuarentena.value = false
                     } catch (e: IamException) {
                         Log.w(TAG, "AeriaOne no registro la atadura de ${atadura.bwcId}: ${e.message}")
+                        if (e.codigo in CODIGOS_DE_DECLARACION_DESCARTADA) {
+                            declaracionesDescartadas += atadura.bindingId
+                            return@collectLatest
+                        }
                         // Con device_id el rechazo es de la camara, no de este telefono:
                         // no se le pasa a la sesion, que cortaria al agente sin motivo.
                         if (e.dispositivo != null) {
@@ -866,6 +878,9 @@ class BodycamRepository(
                 }
         }
     }
+
+    // Declaraciones que AeriaOne rechazo por ser de otro (409) o ya no estar activas.
+    private val declaracionesDescartadas = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
     /** Avisa a AeriaOne de que la atadura ha terminado (§6.2). Si no llega, caduca sola. */
     private fun terminarAtaduraEnBackend(atadura: BindingActivo) {
@@ -1002,7 +1017,7 @@ class BodycamRepository(
         pendienteDeAtar = null
     }
 
-    private fun handleLine(line: String) {
+    private fun handleLine(line: String, conexion: ConexionBodycam) {
         // El intercambio del workflow 31 viaja por el mismo canal de texto, asi
         // que se atiende aqui antes que nada: si se hiciera con lecturas
         // bloqueantes aparte, competiria con este bucle por las mismas lineas.
@@ -1029,6 +1044,10 @@ class BodycamRepository(
                     fileServerPort = estado.optInt("file_server_port", fileServerPort)
                     uidAgoraBodycam = estado.optInt("stream_uid").takeIf { it > 0 }
                     unidadConectada = estado.optString("unit_id").takeIf { it.isNotEmpty() }
+                    conexion.unidad = unidadConectada
+                    // Solo por el canal cifrado: en claro cualquiera podria colar una posicion.
+                    val cifrado = salida.canal != null
+                    fixGps = if (cifrado) GpsDeBodycam.leer(estado, conexion, SystemClock.elapsedRealtime()) else null
                 } catch (e: Exception) {
                     Log.w(TAG, "STATUS ilegible de la bodycam")
                 }
@@ -1036,10 +1055,15 @@ class BodycamRepository(
             // UPLOADS:[...] — estado de subida de cada incidente de la unidad.
             // Respuesta a UPLOAD_LIST. Cancelar o reanudar contesta OK:, no una
             // lista nueva: quien lo pida vuelve a llamar a pedirSubidas().
-            line.startsWith("UPLOADS:") -> atenderListaDeSubidas(line)
+            line.startsWith("UPLOADS:") -> atenderListaDeSubidas(line, conexion)
+            line.startsWith("UPLOAD_PROGRESS:") ->
+                LineasDeSubida.leerProgreso(line)?.let { atenderProgreso(it, conexion) }
+            line.startsWith("UPLOAD_REJECTED:") ->
+                LineasDeSubida.leerRechazo(line)?.let { atenderProgreso(it, conexion) }
             // Va antes que OK:/ERROR: a proposito: TRANSCRIPT_ERROR lleva el incidente
             // y no es la respuesta generica de ningun otro comando.
             line.startsWith("TRANSCRIPT") -> _lineasDeTranscripcion.tryEmit(line)
+            line.startsWith("LIVE_") -> _lineasDeDirecto.tryEmit(line)
             // TOKEN_OK / TOKEN_FAIL:<motivo> — respuesta a prestarToken().
             // AGTOKEN_OK / AGKEY_OK / *_FAIL:<motivo>, respuesta a enviarAccesoAgora().
             // El motivo es texto libre: se registra tal cual, no se interpreta.
@@ -1068,18 +1092,16 @@ class BodycamRepository(
     fun pedirSubidas() = sendCommand("UPLOAD_LIST")
 
     /**
-     * Cancela la subida de un incidente: corta la transferencia en curso y lo saca
-     * de la cola de reintentos de la bodycam. **No borra el video** — sigue en la
-     * unidad y [reanudarSubida] lo devuelve a la cola sin repetir un solo byte.
+     * Cancela la subida de un incidente o la devuelve a la cola de la bodycam. Cancelar
+     * **no borra el video**: sigue en la unidad y se puede reanudar sin repetir un solo
+     * byte. Si la conexion de la orden ya no es la actual, la orden se descarta.
      */
-    fun cancelarSubida(incidentId: String) = sendCommand("UPLOAD_CANCEL:$incidentId")
+    fun ordenarSubida(orden: OrdenDeSubida) = enviar(ComandoDeBodycam(orden.comando, orden.conexion))
 
-    fun reanudarSubida(incidentId: String) = sendCommand("UPLOAD_RESUME:$incidentId")
-
-    private fun atenderListaDeSubidas(linea: String) {
+    private fun atenderListaDeSubidas(linea: String, conexion: ConexionBodycam) {
         try {
             val array = JSONArray(linea.removePrefix("UPLOADS:"))
-            _subidas.value = (0 until array.length()).map { i ->
+            val subidas = (0 until array.length()).map { i ->
                 val o = array.getJSONObject(i)
                 SubidaDeEvidencia(
                     id = o.optString("id"),
@@ -1087,12 +1109,27 @@ class BodycamRepository(
                     cancelada = o.optBoolean("cancelled"),
                     pendiente = o.optBoolean("pending"),
                     transcripcion = o.optString("transcript", "none"),
+                    progreso = LineasDeSubida.deLaFila(o),
                 )
             }
+            subidasDeLaConexion.recibir(ListaDeSubidas(conexion, subidas))
+            // La lista pone al dia lo que no llego con el enlace caido (un rechazo, un fallo).
+            subidas.forEach { s -> s.progreso?.let { _cambiosDeSubida.tryEmit(claveDeUnidad(conexion) to it) } }
         } catch (e: Exception) {
             Log.w(TAG, "UPLOADS ilegible de la bodycam")
         }
     }
+
+    private fun atenderProgreso(progreso: ProgresoDeSubida, conexion: ConexionBodycam) {
+        if (!subidasDeLaConexion.actualizar(conexion, progreso)) return
+        _cambiosDeSubida.tryEmit(claveDeUnidad(conexion) to progreso)
+    }
+
+    private fun claveDeUnidad(conexion: ConexionBodycam): String = conexion.unidad ?: conexion.camara
+
+    /** La posicion de la camara para el latido: solo si es de [bwcId] y de esta conexion. */
+    fun posicionParaElLatido(bwcId: String?): PosicionDeBodycam? =
+        GpsDeBodycam.paraElLatido(fixGps, bwcId, conexionEnCurso, SystemClock.elapsedRealtime())
 
     /**
      * Adelanta el estado de grabacion/streaming sin esperar al siguiente
@@ -1122,11 +1159,12 @@ class BodycamRepository(
     }
 
     private fun closeQuietly() {
+        // Lo primero, para que la pantalla deje de ofrecer botones aunque el cierre tarde.
+        subidasDeLaConexion.terminar()
+        fixGps = null
+        conexionEnCurso = null
         emparejamiento = null
-        synchronized(writeLock) {
-            canal = null
-            enEspera.clear()
-        }
+        salida.cerrar()
         // La atadura NO sobrevive al enlace: un corte de Bluetooth es rutinario y
         // se recrea al reconectar, pero mientras no hay enlace la camara no esta
         // sirviendo a nadie y la interfaz no debe decir lo contrario.
@@ -1135,9 +1173,7 @@ class BodycamRepository(
         _enlaceAutenticado.value = EnlaceAutenticado.DESCONOCIDO
         _motivoDelEnlace.value = null
         _camaraEnCuarentena.value = false
-        try { output?.close() } catch (_: IOException) {}
         try { socket?.close() } catch (_: IOException) {}
-        output = null
         socket = null
         _batteryPercent.value = 0
         // Sin enlace no se conoce el estado real de la bodycam: se muestra
@@ -1188,7 +1224,7 @@ class BodycamRepository(
      * exija contestara 401 y el visor no abrira, que es lo correcto.
      */
     private suspend fun pedirTokenDelVisor(): String? {
-        if (canal == null) return null
+        if (salida.canal == null) return null
         val linea = coroutineScope {
             // Escuchando antes de pedir: la respuesta puede llegar antes de que first() empiece.
             val respuesta = async(start = CoroutineStart.UNDISPATCHED) {
@@ -1261,6 +1297,15 @@ class BodycamRepository(
 
         /** Lo que se espera a que la bodycam conteste al saludo antes de seguir sin el. */
         private const val PLAZO_EMPAREJAMIENTO_MILLIS = 6_000L
+
+        // Plan del PIN, fase 1: false hasta que el usuario active el corte (fase 4).
+        private const val CORTAR_ENLACE_NO_FIABLE = false
+
+        // Una conexion que dura esto se da por buena aunque la camara no se autentique.
+        private const val CONEXION_ESTABLE_MILLIS = 30_000L
+
+        private val CODIGOS_DE_DECLARACION_DESCARTADA =
+            setOf(IamClient.CODIGO_DECLARACION_EN_USO, IamClient.CODIGO_ATADURA_INACTIVA)
 
         // Acceso de la camara a Agora (sos-and-proxy.md §2.7).
         private const val REINTENTO_ACCESO_AGORA_MILLIS = 5 * 60_000L

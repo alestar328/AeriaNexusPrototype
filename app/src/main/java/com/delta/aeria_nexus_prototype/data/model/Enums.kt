@@ -35,10 +35,11 @@ enum class EvidenceType {
     VIDEO, PHOTO, AUDIO, WITNESS_UPLOAD,
 }
 
-/** Dispositivo de captura: camara facial (Falcon Lens) o corporal (Falcon Core). */
+/** Dispositivo de captura: camara facial (Falcon Lens), corporal (Falcon Core) o el telefono. */
 enum class EvidenceSource(val label: String) {
     FALCON_LENS("Falcon Lens"),
     FALCON_CORE("Falcon Core"),
+    PHONE("Phone"),
 }
 
 /** Nivel de confianza de la IA en cada parrafo del reporte generado. */

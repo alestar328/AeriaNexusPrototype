@@ -38,6 +38,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -89,15 +92,27 @@ fun BodycamControllerScreen(
         }
     }
 
+    var faltaPermiso by rememberSaveable { mutableStateOf(false) }
+
     // Los permisos Bluetooth son de runtime desde Android 12; se piden al tocar
     // CONNECT y, si se conceden, se conecta en el mismo gesto.
     val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { resultados -> if (resultados.values.all { it }) viewModel.connect() }
+    ) { resultados ->
+        val concedidos = resultados.values.all { it }
+        faltaPermiso = !concedidos
+        if (concedidos) viewModel.connect()
+    }
 
     val permisosBusquedaLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { resultados -> if (resultados.values.all { it }) viewModel.abrirSelector() }
+    ) { resultados ->
+        val concedidos = resultados.values.all { it }
+        faltaPermiso = !concedidos
+        if (concedidos) viewModel.abrirSelector()
+    }
+
+    if (faltaPermiso) PermisoBodycamDialog(onDismiss = { faltaPermiso = false })
 
     if (uiState.mostrarSelector) {
         SelectorBodycamDialog(

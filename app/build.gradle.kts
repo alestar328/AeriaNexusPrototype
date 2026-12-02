@@ -153,6 +153,10 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+    testOptions {
+        // Los tests de JVM usan clases que escriben en Log: sin esto, android.jar lanza.
+        unitTests.isReturnDefaultValues = true
+    }
     buildFeatures {
         compose = true
         buildConfig = true

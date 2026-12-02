@@ -34,6 +34,8 @@ import com.delta.aeria_nexus_prototype.feature.draftreport.DraftReportViewModel
 import com.delta.aeria_nexus_prototype.feature.gafas.GafasControlScreen
 import com.delta.aeria_nexus_prototype.feature.gafas.GafasControlViewModel
 import com.delta.aeria_nexus_prototype.feature.incidentdetail.IncidentDetailScreen
+import com.delta.aeria_nexus_prototype.feature.bodycamincident.FichaBodycamScreen
+import com.delta.aeria_nexus_prototype.feature.bodycamincident.FichaBodycamViewModel
 import com.delta.aeria_nexus_prototype.feature.incidentlist.IncidentListScreen
 import com.delta.aeria_nexus_prototype.feature.incidentlist.IncidentListViewModel
 import com.delta.aeria_nexus_prototype.data.identity.FaseDeCaducidad
@@ -82,6 +84,7 @@ object Routes {
     const val CHANGE_PIN = "profile/change-pin"
     const val AUDIT_LOG = "profile/audit-log"
     const val INCIDENT_DETAIL = "incidents/{id}"
+    const val BODYCAM_INCIDENT = "incidents/bodycam/{id}"
     const val ACTIVE_INCIDENT = "incidents/{id}/active"
     const val DRAFT_REPORT = "incidents/{id}/report"
     const val RMS_FORM = "incidents/{id}/rms"
@@ -275,8 +278,17 @@ fun AppNavHost() {
 
         composable(Routes.INCIDENTS) {
             IncidentListScreen(
-                viewModel = viewModel { IncidentListViewModel(repositorio) },
+                viewModel = viewModel { IncidentListViewModel(repositorio, AppContainer.incidentesDeBodycam) },
                 onOpenIncident = { id -> navController.navigate(Routes.incidentDetail(id)) },
+                onOpenBodycamIncident = { id -> navController.navigate("incidents/bodycam/$id") },
+            )
+        }
+
+        composable(Routes.BODYCAM_INCIDENT) { entrada ->
+            val id = entrada.arguments?.getString("id").orEmpty()
+            FichaBodycamScreen(
+                viewModel = viewModel(key = "ficha-$id") { FichaBodycamViewModel(id, AppContainer.incidentesDeBodycam) },
+                onBack = { navController.popBackStack() },
             )
         }
 
@@ -349,9 +361,7 @@ fun AppNavHost() {
             IncidentDetailScreen(
                 incident = repositorio.findOfficerIncident(id),
                 onBack = { navController.popBackStack() },
-                // El reporte IA solo existe para el caso de demostracion INC-001,
-                // igual que en el prototipo web original.
-                onGenerateReport = { navController.navigate(Routes.draftReport("INC-001")) },
+                onGenerateReport = { navController.navigate(Routes.draftReport(id)) },
             )
         }
 

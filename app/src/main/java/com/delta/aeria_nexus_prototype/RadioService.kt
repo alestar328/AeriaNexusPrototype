@@ -80,21 +80,41 @@ class RadioService : Service() {
         // para al instante, el sistema mata la app por no haberlo llamado.
         arrancarEnPrimerPlano(TEXTO_EN_REPOSO)
         vigilarQuienHabla()
+        // El latido de presencia del Live Map vive lo mismo que este servicio: lo
+        // que dura la sesion de turno (presence.md).
+        AppContainer.latidoDePresencia.arrancar(scope)
         Log.d(TAG, "Radio tactica en marcha")
     }
 
+    /**
+     * Ademas de specialUse, el tipo `location`: es lo que deja al latido de presencia
+     * leer el GPS con la app en segundo plano sin pedir "ubicacion siempre". Android
+     * solo lo admite con el permiso de ubicacion concedido y arrancando desde primer
+     * plano (al meter el PIN). Si no se cumple —sin permiso, o el sistema relanza el
+     * servicio solo— se arranca sin el, y la posicion solo llega con la app delante.
+     */
     private fun arrancarEnPrimerPlano(texto: String) {
         val notificacion = construirNotificacion(texto)
         // El tipo specialUse no existe como constante hasta API 34. Por debajo, la
         // llamada de dos argumentos usa lo declarado en el manifest.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notificacion)
+            return
+        }
+        val soloRadio = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        if (!AppContainer.locationRepository.tienePermiso()) {
+            startForeground(NOTIFICATION_ID, notificacion, soloRadio)
+            return
+        }
+        try {
             startForeground(
                 NOTIFICATION_ID,
                 notificacion,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                soloRadio or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
             )
-        } else {
-            startForeground(NOTIFICATION_ID, notificacion)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Sin tipo location: la posicion de presencia solo con la app delante")
+            startForeground(NOTIFICATION_ID, notificacion, soloRadio)
         }
     }
 
