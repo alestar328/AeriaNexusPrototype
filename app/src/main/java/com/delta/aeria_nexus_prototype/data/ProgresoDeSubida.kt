@@ -26,6 +26,12 @@ object LineasDeSubida {
     const val RECHAZADA = "rejected"
     const val FALLIDA = "failed"
 
+    // La camara esta uniendo y cifrando el video al dejar de grabar; aun no sube.
+    const val PREPARANDO = "closing"
+
+    // Bateria baja y sin cargar: la camara para la subida hasta que la enchufen.
+    const val ESPERANDO_CARGA = "waiting_charge"
+
     /** `UPLOAD_PROGRESS:INC_000032:45:retrying:network`; el motivo es opcional. */
     fun leerProgreso(linea: String): ProgresoDeSubida? {
         val partes = linea.split(":")
@@ -68,12 +74,15 @@ object LineasDeSubida {
      */
     fun aviso(estadoAnterior: String?, nuevo: String): AvisoDeSubida = when {
         nuevo == estadoAnterior -> AvisoDeSubida.NADA
-        nuevo == REINTENTANDO || nuevo == FALLIDA || nuevo == RECHAZADA -> AvisoDeSubida.NORMAL
+        // Esperar carga pide algo al agente (enchufar la camara): no basta un aviso discreto.
+        nuevo == REINTENTANDO || nuevo == FALLIDA || nuevo == RECHAZADA || nuevo == ESPERANDO_CARGA -> AvisoDeSubida.NORMAL
         nuevo == EN_PAUSA -> AvisoDeSubida.SUAVE
         nuevo == ENTREGADA || nuevo == CANCELADA -> AvisoDeSubida.QUITAR
-        nuevo == SUBIENDO && (estadoAnterior == REINTENTANDO || estadoAnterior == EN_PAUSA) -> AvisoDeSubida.QUITAR
+        nuevo == SUBIENDO && estadoAnterior in ESTADOS_CON_AVISO_QUE_CADUCA -> AvisoDeSubida.QUITAR
         else -> AvisoDeSubida.NADA
     }
+
+    private val ESTADOS_CON_AVISO_QUE_CADUCA = setOf(REINTENTANDO, EN_PAUSA, ESPERANDO_CARGA)
 
     /** El motivo en palabras del agente. Uno desconocido se enseña tal cual, sin guiones bajos. */
     fun textoDelMotivo(estado: String, motivo: String): String = when (motivo) {
@@ -86,6 +95,8 @@ object LineasDeSubida {
         "sos" -> "Paused for the SOS"
         "ptt" -> "Paused for push-to-talk"
         "live" -> "Paused for the live view"
+        "low_battery" -> "Camera battery low: plug it in to continue"
+        "close_failed" -> "Could not prepare the video on the camera"
         "unauthorized" -> "Session rejected"
         "profile_suspended" -> "Profile suspended"
         "profile_revoked" -> "Profile revoked"

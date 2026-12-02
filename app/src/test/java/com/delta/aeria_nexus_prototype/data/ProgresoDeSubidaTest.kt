@@ -46,6 +46,14 @@ class ProgresoDeSubidaTest {
     }
 
     @Test
+    fun `preparar no avisa, esperar carga si, y al subir se quita`() {
+        assertEquals(AvisoDeSubida.NADA, aviso(null, "closing"))
+        assertEquals(AvisoDeSubida.NORMAL, aviso("uploading", "waiting_charge"))
+        assertEquals(AvisoDeSubida.QUITAR, aviso("waiting_charge", "uploading"))
+        assertEquals("Could not prepare the video on the camera", LineasDeSubida.textoDelMotivo("failed", "close_failed"))
+    }
+
+    @Test
     fun `motivos conocidos en claro y desconocidos legibles`() {
         assertEquals("No connection", LineasDeSubida.textoDelMotivo("retrying", "network"))
         assertEquals("Rejected by the server", LineasDeSubida.textoDelMotivo("rejected", ""))

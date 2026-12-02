@@ -97,6 +97,8 @@ class AvisoDeSubidasBodycam(
                 "Bodycam upload retrying" to "$inicio The camera keeps trying on its own."
             LineasDeSubida.EN_PAUSA ->
                 "Bodycam upload paused" to "$inicio It resumes on its own."
+            LineasDeSubida.ESPERANDO_CARGA ->
+                "Bodycam waiting for charge" to "$inicio The upload continues when the camera is charging."
             LineasDeSubida.RECHAZADA ->
                 "Bodycam upload rejected" to "$inicio The video stays on the camera."
             else ->

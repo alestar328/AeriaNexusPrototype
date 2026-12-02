@@ -62,13 +62,15 @@ class MainActivity : ComponentActivity() {
         // La app muestra evidencia y datos de agentes: FLAG_SECURE bloquea las
         // capturas y la grabacion de pantalla en toda la aplicacion, y ademas
         // oculta la vista previa en el selector de apps recientes.
-        // TODO-REACTIVAR-FLAG_SECURE: desactivado temporalmente para poder tomar
-        // screenshots y grabar pantalla durante el desarrollo. Descomentar antes
-        // de release.
-        // window.setFlags(
-        //     WindowManager.LayoutParams.FLAG_SECURE,
-        //     WindowManager.LayoutParams.FLAG_SECURE,
-        // )
+        // Solo en las versiones de prueba queda sin bloquear, para poder hacer capturas
+        // al probar. Atarlo al tipo de compilacion evita olvidarse de reactivarlo en la
+        // release (lista de salida a produccion, punto 2.5).
+        if (!BuildConfig.DEBUG) {
+            window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE,
+            )
+        }
         if (BuildConfig.DEBUG) {
             aplicarEstadoDeArranqueDebug(intent)
             instalarAnclaDePerifericosDebug(intent)

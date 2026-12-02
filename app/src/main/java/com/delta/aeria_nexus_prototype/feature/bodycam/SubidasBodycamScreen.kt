@@ -271,6 +271,8 @@ private fun colorYEtiqueta(progreso: ProgresoDeSubida): Pair<Color, String> = wh
     LineasDeSubida.EN_PAUSA -> AmarilloAviso to "PAUSED"
     LineasDeSubida.RECHAZADA -> RojoCritico to "REJECTED"
     LineasDeSubida.FALLIDA -> RojoCritico to "NOT UPLOADED"
+    LineasDeSubida.PREPARANDO -> AzulClaro to "PREPARING ON CAMERA"
+    LineasDeSubida.ESPERANDO_CARGA -> AmarilloAviso to "WAITING FOR CHARGE"
     else -> AzulClaro to "PENDING"
 }
 

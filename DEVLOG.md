@@ -87,6 +87,16 @@ la W1, salvo que diga otra cosa; los cambios del móvil necesitan su OK en esta 
 - **No enviar BIND antiguos a POST /bindings (Nexus, visto en el código, sin reproducir):** el servidor los trataría como la atadura
   actual y podría cerrar la de otro agente o sobrescribir la propia. El registro tardío queda como caso aparte, sin resolver.
 
+## 2026-12-02 (7) — Estados de cierre y batería, y FLAG_SECURE solo en release (rama tel/estados-cierre-y-flag-secure)
+
+Aprobado por el usuario aquí («si, todo si»), con permiso para usar ramas propias (main no se toca). 162 tests, 0 fallos. APK debug
+1.26-debug-20261202-2027, sha256 `1d41dbb1…60ba`, sin instalar.
+- UPLOADS muestra `closing` como «PREPARING ON CAMERA» (sin aviso) y `waiting_charge` como «WAITING FOR CHARGE» (aviso normal,
+  porque el agente tiene que enchufar la cámara; se quita al volver a uploading). Motivos nuevos: `low_battery` y `close_failed`.
+  Según §5.4, ya escrito por BODYCAM.
+- **FLAG_SECURE** activo siempre en la release (`!BuildConfig.DEBUG`) y apagado en las debug, para poder hacer capturas al probar.
+  Cierra el TODO-REACTIVAR-FLAG_SECURE (punto 2.5 de la lista de salida). No se ha compilado la release, siguiendo la norma.
+
 ## 2026-12-02 (6) — Programado: incidentes de la bodycam en INCIDENTS y ficha del agente (sin instalar)
 
 Contrato `aeria-contracts/incident-annotation.md` (proposed). El **backend aún no está programado**: hasta que Nexus lo haga y se
