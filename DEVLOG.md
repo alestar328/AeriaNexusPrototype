@@ -6,6 +6,28 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-03 (3) — Build para la prueba de turno completo (5.4)
+
+Respondido a aeria-nexus-83: se instala **tel/estado-unidades @ 54a2ecc, debug**, encima y sin
+desinstalar. La historia es lineal desde main y lo junta todo (incluidos FLAG_SECURE y la TOR 110).
+La rama no tiene push. Redmi con 1.26-debug-20261202-2217 y **RECORD_AUDIO denegado** (hay que
+concederlo). El Samsung no estaba conectado: sin revisar alta ni evidencia. Sin permisos nuevos en
+el manifiesto. Guion: docs/pruebas-diarias-movil.md, más un A10 propuesto para el estado de la unidad (TOR 110).
+
+## 2026-12-03 (2) — Limpieza de la evidencia de prueba del Redmi (encargo de Nexus)
+
+Antes de la prueba de turno completo (checklist 5.4) y con el OK del usuario, se vació el Redmi
+sin tocar la identidad. No había ficheros en evidence/, captures/ ni proxies/, y la cola de
+subida estaba vacía. Se borraron, con la app parada:
+- `databases/aeria_nexus.db*`: los dos incidentes cancelados, INC-2026-50367 (ya entregado) y raw_evidence;
+- el manifiesto entregado de INC-2026-50367;
+- 9 transcripciones de la W1 en `transcripts/bodycam/`.
+
+Se quedan la clave envuelta de la base, el alta, el PIN, la bóveda, los ajustes, el historial
+de SOS, la auditoría y los logs de Agora. Al reabrir la app se crea una base vacía con la misma
+clave, sin cuarentena (comprobado). La W1 no se ha tocado. Respondido a aeria-nexus-83.
+Sin cambios de código.
+
 ## 2026-12-01 (2) — PIN y código al conectar la W1: revisión del plan (sin programar)
 
 Consulta de bodycamserver-25. Solo lectura del código del móvil, sin aparatos. **El plan no está aprobado por el usuario.**
