@@ -6,6 +6,19 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-03 (4) — Prueba de turno: INC_000060 de la W1 no sale en INCIDENTS (diagnóstico)
+
+Redmi con 1.26-debug-20261203-1431 (54a2ecc). La pantalla dice «No bodycam incidents in Nexus.» sin
+aviso de error: el GET `incidents/?source=bodycam` devolvió 200 y la lista quedó vacía después
+del filtro por `sources` kind=bodycam. La lista no depende de Room, así que la limpieza del
+mismo día no es la causa. Lo más probable: incident-annotation sin desplegar en producción, o
+subida no atribuida al agente. Pedido a aeria-nexus-83 que lo compruebe. Falta que el usuario
+pulse REFRESH. Sin cambios de código: cualquier arreglo necesita su OK.
+Nexus: incident-annotation SÍ está desplegado (31d93e9); se sospecha de la atribución (incident.officer
+o device kind). CAUSA en Nexus: la W1 sube con la sesión del teléfono (kind=phone + unit_id) y
+el filtro miraba el aparato de la sesión. Arreglado en Nexus en local; el móvil no cambia
+(device_incident_id solo se muestra). El Redmi es DEV-C238FEFB (Rodrigo Villanueva, 123455).
+
 ## 2026-12-03 (3) — Build para la prueba de turno completo (5.4)
 
 Respondido a aeria-nexus-83: se instala **tel/estado-unidades @ 54a2ecc, debug**, encima y sin
