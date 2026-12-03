@@ -271,6 +271,9 @@ class BodycamRepository(
 
     // Ultimo GPS de la camara (TOR linea 10). Se borra con el enlace y con un STATUS sin gps.
     @Volatile private var fixGps: FixDeBodycam? = null
+
+    // Ultimo estado de la camara (TOR linea 110), con las mismas reglas que el GPS.
+    @Volatile private var saludDeLaCamara: InformeDeSalud? = null
     @Volatile private var conexionEnCurso: ConexionBodycam? = null
 
     /** True si los permisos Bluetooth de runtime ya estan concedidos. */
@@ -1047,7 +1050,9 @@ class BodycamRepository(
                     conexion.unidad = unidadConectada
                     // Solo por el canal cifrado: en claro cualquiera podria colar una posicion.
                     val cifrado = salida.canal != null
-                    fixGps = if (cifrado) GpsDeBodycam.leer(estado, conexion, SystemClock.elapsedRealtime()) else null
+                    val ahora = SystemClock.elapsedRealtime()
+                    fixGps = if (cifrado) GpsDeBodycam.leer(estado, conexion, ahora) else null
+                    saludDeLaCamara = if (cifrado) SaludDeBodycam.leer(estado, conexion, ahora) else null
                 } catch (e: Exception) {
                     Log.w(TAG, "STATUS ilegible de la bodycam")
                 }
@@ -1131,6 +1136,10 @@ class BodycamRepository(
     fun posicionParaElLatido(bwcId: String?): PosicionDeBodycam? =
         GpsDeBodycam.paraElLatido(fixGps, bwcId, conexionEnCurso, SystemClock.elapsedRealtime())
 
+    /** El estado de la camara para el latido: solo si es de [bwcId] y de esta conexion. */
+    fun saludParaElLatido(bwcId: String?): JSONObject? =
+        SaludDeBodycam.paraElLatido(saludDeLaCamara, bwcId, conexionEnCurso, SystemClock.elapsedRealtime())
+
     /**
      * Adelanta el estado de grabacion/streaming sin esperar al siguiente
      * STATUS. La camara de la bodycam es exclusiva: iniciar el livestream
@@ -1162,6 +1171,7 @@ class BodycamRepository(
         // Lo primero, para que la pantalla deje de ofrecer botones aunque el cierre tarde.
         subidasDeLaConexion.terminar()
         fixGps = null
+        saludDeLaCamara = null
         conexionEnCurso = null
         emparejamiento = null
         salida.cerrar()

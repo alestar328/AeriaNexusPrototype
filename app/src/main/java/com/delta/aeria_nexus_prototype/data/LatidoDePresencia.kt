@@ -38,6 +38,8 @@ data class DatosDelLatido(
     val bodycam: String?,
     // Ultimo fix de la propia bodycam (TOR linea 10); solo con bwcId.
     val bodycamPosicion: PosicionDeBodycam? = null,
+    // Estado de la propia bodycam (TOR linea 110), ya con age_s; solo con bwcId.
+    val bodycamSalud: JSONObject? = null,
 )
 
 data class PosicionDelLatido(
@@ -164,6 +166,7 @@ class LatidoDePresencia(
             enPrimerPlano = appEnPrimerPlano(),
             bwcId = bwcId,
             bodycamPosicion = bodycam.posicionParaElLatido(bwcId),
+            bodycamSalud = bodycam.saludParaElLatido(bwcId),
             bodycam = if (!emparejada) null else when {
                 bodycam.state.value != BodycamState.CONNECTED -> "disconnected"
                 bodycam.isRecording.value -> "recording"
@@ -209,6 +212,7 @@ class LatidoDePresencia(
             datos.bwcId?.let { cuerpo.put("bwc_id", it) }
             datos.bodycam?.let { cuerpo.put("bodycam", it) }
             datos.bodycamPosicion?.let { cuerpo.put("bodycam_position", posicionDeBodycam(it)) }
+            datos.bodycamSalud?.let { cuerpo.put("bodycam_health", it) }
             return cuerpo
         }
 

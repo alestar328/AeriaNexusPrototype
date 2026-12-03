@@ -87,6 +87,15 @@ la W1, salvo que diga otra cosa; los cambios del móvil necesitan su OK en esta 
 - **No enviar BIND antiguos a POST /bindings (Nexus, visto en el código, sin reproducir):** el servidor los trataría como la atadura
   actual y podría cerrar la de otro agente o sobrescribir la propia. El registro tardío queda como caso aparte, sin resolver.
 
+## 2026-12-03 — Estado de la unidad en el latido (TOR 110), rama tel/estado-unidades
+
+Aprobado por el usuario aquí («estado de las unidades en el móvil, sí»). Contrato: presence.md, «Bodycam health» (ACORDADO). 167 tests,
+0 fallos. APK debug 1.26-debug-20261203-1135, sha256 `04fab0c9…bf0e`, sin instalar.
+- `SaludDeBodycam.kt`: el `health` del STATUS se guarda solo si llegó por v2, atado a su conexión y su `unit_id`. Se reenvía tal cual
+  como `bodycam_health`, con `battery_pct` sacado del `battery` de ese mismo STATUS (se omite si falta o no está en 0-100) y `age_s` del
+  reloj monotónico. Mismas reglas que `bodycam_position`: misma unidad y conexión, se borra al caer el enlace y no sale pasados 600 s.
+- TOR 92 (SOS al talk group): informe hecho y enviado a Nexus, sin programar. Pendiente del OK la posición en el SOS de la bodycam.
+
 ## 2026-12-02 (7) — Estados de cierre y batería, y FLAG_SECURE solo en release (rama tel/estados-cierre-y-flag-secure)
 
 Aprobado por el usuario aquí («si, todo si»), con permiso para usar ramas propias (main no se toca). 162 tests, 0 fallos. APK debug
