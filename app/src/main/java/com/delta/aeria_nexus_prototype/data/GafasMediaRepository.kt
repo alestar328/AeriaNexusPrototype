@@ -361,7 +361,8 @@ class GafasMediaRepository(
                 Log.e(TAG, "${archivo.nombre} descargado pero SIN cifrar")
                 return@withContext ResultadoDescarga.Fallo("Downloaded unencrypted: check the vault")
             }
-            if (archivo.tipo == "video") transcribir(destino, sellada, archivo)
+            // IA desactivada en main (7-dic-2026): sin transcripcion en el telefono.
+            // if (archivo.tipo == "video") transcribir(destino, sellada, archivo)
             evidencia.discard(destino)
             // Queda EN BRUTO: cifrado y fechado, pero sin incidente. Quien decide
             // a que pertenece es el agente, al categorizarlo — las gafas entregan

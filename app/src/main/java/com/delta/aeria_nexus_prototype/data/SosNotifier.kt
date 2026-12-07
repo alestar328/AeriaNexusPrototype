@@ -42,6 +42,9 @@ class SosNotifier(private val config: UploadConfig) {
         // La bodycam no habla con el backend: su SOS lo avisa el telefono que la
         // lleva, con source=bodycam, el uid de la camara y su BWC.
         bwcId: String? = null,
+        // De donde sale la posicion: "bodycam" (GNSS de la W1) o "phone". TOR 92.
+        positionSource: String? = null,
+        accuracyM: Double? = null,
     ) {
         val cuerpo = JSONObject()
             .put("sos_id", sosId)
@@ -54,6 +57,10 @@ class SosNotifier(private val config: UploadConfig) {
         latitude?.let { cuerpo.put("latitude", it) }
         longitude?.let { cuerpo.put("longitude", it) }
         bwcId?.let { cuerpo.put("bwc_id", it) }
+        if (latitude != null && longitude != null) {
+            positionSource?.let { cuerpo.put("position_source", it) }
+            accuracyM?.let { cuerpo.put("accuracy_m", it) }
+        }
         // Sin perfil de AeriaOne no hay placa: el backend la saca de la sesion.
         officer.takeIf { it.isNotBlank() }?.let { cuerpo.put("officer_code", it) }
         // El terminal del certificado, el mismo que abre la sesion (sos-and-proxy.md §2.2).

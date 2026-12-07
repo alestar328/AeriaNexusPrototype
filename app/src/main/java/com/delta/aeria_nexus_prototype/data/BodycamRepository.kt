@@ -41,6 +41,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
@@ -178,6 +181,11 @@ class BodycamRepository(
 
     val isConnected: Boolean get() = _state.value == BodycamState.CONNECTED
 
+    /** True con el enlace vivo. Lo vigila la radio: con la camara conectada suena ella. */
+    val conectada: StateFlow<Boolean> = _state
+        .map { it == BodycamState.CONNECTED }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
     // Aqui y no antes: los collectors corren en otro hilo y leen flows declarados
     // arriba; lanzados antes de su declaracion los encuentran a null y la app cae.
     init {
@@ -203,6 +211,11 @@ class BodycamRepository(
     // 5 segundos es la fuente de verdad que corrige cualquier desvio.
     private val _isRecording = MutableStateFlow(false)
     val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
+
+    // Segundos que le quedan a la post-grabacion de la W1 (TOR 91, transport.md §4.4): tras
+    // parar sigue grabando 30 s con recording=false. Null fuera de ella. La sigue ReleGafas.
+    private val _postGrabacionS = MutableStateFlow<Int?>(null)
+    val postGrabacionS: StateFlow<Int?> = _postGrabacionS.asStateFlow()
 
     private val _isStreaming = MutableStateFlow(false)
     val isStreaming: StateFlow<Boolean> = _isStreaming.asStateFlow()
@@ -275,6 +288,16 @@ class BodycamRepository(
     // Ultimo estado de la camara (TOR linea 110), con las mismas reglas que el GPS.
     @Volatile private var saludDeLaCamara: InformeDeSalud? = null
     @Volatile private var conexionEnCurso: ConexionBodycam? = null
+
+    // Perfil de grabacion que pide Nexus en la respuesta del latido (TOR 1, presence.md
+    // «Recording settings»): unidad y perfil. Se manda a la W1 con REC_PROFILE al quedar
+    // atada y cada vez que cambie. [perfilEnviado] es lo ya mandado en esta conexion.
+    @Volatile private var perfilPedido: Pair<String, String>? = null
+    @Volatile private var perfilEnviado: String? = null
+
+    // Uid de Agora de este telefono, para que la W1 no suene su PTT (PHONE_UID, TOR 186).
+    @Volatile private var uidDelTelefono: Int? = null
+    @Volatile private var uidEnviado: Int? = null
 
     /** True si los permisos Bluetooth de runtime ya estan concedidos. */
     fun hasBluetoothPermission(): Boolean {
@@ -407,6 +430,8 @@ class BodycamRepository(
             salida.abrir(nuevoSocket.outputStream, conexion)
             subidasDeLaConexion.empezar(conexion)
             conexionEnCurso = conexion
+            perfilEnviado = null
+            uidEnviado = null
             lastRxMillis = System.currentTimeMillis()
             val abiertaEnMillis = SystemClock.elapsedRealtime()
             // Emparejar ANTES de anunciar CONNECTED: quien espera ese estado manda
@@ -996,6 +1021,8 @@ class BodycamRepository(
                     caducaEn = declaracion.caducaEn,
                 )
                 Log.i(TAG, "camara ${declaracion.bwcId} atada a ${declaracion.userId}")
+                enviarPerfilSiToca()
+                enviarUidSiToca()
                 AppContainer.auditoria.registrar(
                     TipoEvento.ATADURA_CREADA,
                     listOf(
@@ -1034,12 +1061,31 @@ class BodycamRepository(
         }
         when {
             line.startsWith("PREVIEW_TOKEN") -> _respuestasTokenVisor.tryEmit(line)
+            // SOS_POS:{gps} — posicion de la W1 al abrir un SOS (TOR 92). Como la del
+            // STATUS, solo por el canal cifrado.
+            line.startsWith(GpsDeBodycam.PREFIJO_SOS_POS) -> if (salida.canal != null) {
+                GpsDeBodycam.leerSosPos(line, unidadConectada, conexion, SystemClock.elapsedRealtime())
+                    ?.let { fixGps = it }
+            }
+            // REC_PROFILE_OK:<perfil> / REC_PROFILE_FAIL:<motivo>, respuesta a enviarPerfilDeGrabacion().
+            // PHONE_UID_OK:<uid> / PHONE_UID_FAIL:<motivo>, respuesta a enviarUidSiToca().
+            line.startsWith("PHONE_UID_OK") -> Log.i(TAG, "camara: $line")
+            line.startsWith("PHONE_UID_FAIL") -> {
+                Log.w(TAG, "la camara rechazo el uid del telefono: $line")
+                uidEnviado = null
+            }
+            line.startsWith("REC_PROFILE_OK") -> Log.i(TAG, "camara: $line")
+            line.startsWith("REC_PROFILE_FAIL") -> {
+                Log.w(TAG, "la camara rechazo el perfil de grabacion: $line")
+                perfilEnviado = null
+            }
             // STATUS:{json} — estado periodico de la bodycam.
             line.startsWith("STATUS:") -> {
                 try {
                     val estado = JSONObject(line.removePrefix("STATUS:"))
                     _batteryPercent.value = estado.optInt("battery", _batteryPercent.value)
                     _isRecording.value = estado.optBoolean("recording", _isRecording.value)
+                    _postGrabacionS.value = estado.optInt("post_roll_s", 0).takeIf { it > 0 }
                     _isStreaming.value = estado.optBoolean("streaming", _isStreaming.value)
                     _isPreviewing.value = estado.optBoolean("preview", _isPreviewing.value)
                     _isPttOn.value = estado.optBoolean("ptt", _isPttOn.value)
@@ -1093,6 +1139,43 @@ class BodycamRepository(
         }
     }
 
+    /**
+     * Lo que pide Nexus para la camara [bwcId]: `1080p` o `720p`. Se manda en cuanto haya
+     * una W1 atada con ese id por el canal cifrado; si no, espera a que la haya.
+     */
+    fun pedirPerfilDeGrabacion(bwcId: String, perfil: String) {
+        if (perfil !in PERFILES_DE_GRABACION) return
+        perfilPedido = bwcId to perfil
+        enviarPerfilSiToca()
+    }
+
+    // Solo v2 y con atadura: en claro la W1 lo rechaza, y sin BIND_OK no es la camara del agente.
+    private fun enviarPerfilSiToca() {
+        val (bwcId, perfil) = perfilPedido ?: return
+        val atada = _binding.value ?: return
+        if (!isConnected || salida.canal == null || atada.bwcId != bwcId || perfil == perfilEnviado) return
+        perfilEnviado = perfil
+        sendCommand("REC_PROFILE:$perfil")
+    }
+
+    /**
+     * El uid con el que este telefono acaba de entrar al canal de Agora. La W1 silencia ese
+     * uid: es la voz de su propio agente (transport.md §4.3). Se manda al quedar atada y
+     * cada vez que cambie.
+     */
+    fun anunciarUidDelTelefono(uid: Int) {
+        uidDelTelefono = uid
+        enviarUidSiToca()
+    }
+
+    private fun enviarUidSiToca() {
+        val uid = uidDelTelefono ?: return
+        if (_binding.value == null || !isConnected || salida.canal == null || uid == uidEnviado) return
+        uidEnviado = uid
+        // Agora trata el uid como entero sin signo de 32 bits.
+        sendCommand("PHONE_UID:${Integer.toUnsignedString(uid)}")
+    }
+
     /** Pide a la bodycam la lista de subidas. La respuesta llega en [subidas]. */
     fun pedirSubidas() = sendCommand("UPLOAD_LIST")
 
@@ -1135,6 +1218,10 @@ class BodycamRepository(
     /** La posicion de la camara para el latido: solo si es de [bwcId] y de esta conexion. */
     fun posicionParaElLatido(bwcId: String?): PosicionDeBodycam? =
         GpsDeBodycam.paraElLatido(fixGps, bwcId, conexionEnCurso, SystemClock.elapsedRealtime())
+
+    /** La posicion de la camara conectada ahora mismo, con las mismas reglas que la del latido. */
+    fun posicionDeLaUnidadConectada(): PosicionDeBodycam? =
+        posicionParaElLatido(_binding.value?.bwcId ?: unidadConectada)
 
     /** El estado de la camara para el latido: solo si es de [bwcId] y de esta conexion. */
     fun saludParaElLatido(bwcId: String?): JSONObject? =
@@ -1189,6 +1276,7 @@ class BodycamRepository(
         // Sin enlace no se conoce el estado real de la bodycam: se muestra
         // apagado hasta que el primer STATUS de la reconexion lo confirme.
         _isRecording.value = false
+        _postGrabacionS.value = null
         _isStreaming.value = false
         // La bodycam tambien apaga su visor al perder el telefono.
         _isPreviewing.value = false
@@ -1287,6 +1375,9 @@ class BodycamRepository(
 
     companion object {
         private const val TAG = "BodycamRepository"
+
+        /** Los que admite la W1 en REC_PROFILE (presence.md «Recording settings»). */
+        val PERFILES_DE_GRABACION = setOf("1080p", "720p")
 
         // Espera entre las ultimas ordenes al soltar la camara y el cierre del socket.
         private const val MARGEN_ANTES_DE_SOLTAR_MILLIS = 300L

@@ -66,6 +66,15 @@ class AgoraRepository(
     // mensaje de posicion para que los demas aten el SOS de la camara (que no
     // tiene GPS) al marcador de este agente en el mapa.
     private val uidBodycamPropia: () -> Int?,
+    // La camara del agente, este o no conectada ahora: su voz nunca suena en este telefono.
+    private val uidBodycamDelAgente: () -> Int?,
+    // Con la bodycam conectada, la radio suena en ella y este telefono calla (TOR 186).
+    private val bodycamConectada: StateFlow<Boolean>,
+    // Se llama con el uid con el que este telefono entra al canal: la W1 lo necesita para
+    // no sonar el PTT de su propio telefono (PHONE_UID, TOR 186).
+    private val alEntrarConUid: (Int) -> Unit,
+    // El ultimo fix valido de la W1 conectada, para situar su SOS (TOR 92).
+    private val posicionBodycamPropia: () -> PosicionDeBodycam?,
     // Placa del agente de la sesion, para avisar al backend del SOS de su bodycam.
     // Vacia sin perfil de AeriaOne: el backend la saca entonces de la sesion.
     private val placaDelAgente: () -> String,
@@ -151,6 +160,14 @@ class AgoraRepository(
     // porque cada unidad tiene su uid y dos pueden estar en SOS a la vez.
     // Los callbacks de Agora llegan todos por el mismo hilo, como uidsEnEscucha.
     private val bodycamsEmitiendo = mutableSetOf<Int>()
+
+    // Bodycams que publican en el canal ahora mismo, para reaplicar la escucha del PTT
+    // cuando se conecta o se suelta la camara propia.
+    private val bodycamsEnCanal = ConcurrentHashMap.newKeySet<Int>()
+
+    init {
+        scope.launch { bodycamConectada.collect { reaplicarEscuchaDelPtt() } }
+    }
 
     // Bodycams con el PTT abierto, por uid. El aviso se enciende con la primera y
     // se apaga cuando se calla la ultima.
@@ -277,6 +294,7 @@ class AgoraRepository(
     private val eventHandler = object : IRtcEngineEventHandler() {
 
         override fun onJoinChannelSuccess(channel: String, uid: Int, elapsed: Int) {
+            alEntrarConUid(uid)
             _isConnected.value = true
             _estadoCanal.value = EstadoCanal.CONECTADO
             _connectedUsers.value = 1
@@ -327,7 +345,10 @@ class AgoraRepository(
             // movil emparejado. No reabre el problema que cerraba
             // autoSubscribeAudio=false (que cada voz sonase en todo el canal):
             // la bodycam solo publica audio mientras el PTT esta abierto.
-            if (esBodycam(uid)) escucharBodycam(uid)
+            if (esBodycam(uid)) {
+                bodycamsEnCanal.add(uid)
+                escucharBodycam(uid)
+            }
             // Reenviamos posicion y SOS activo para que el recien llegado nos
             // vea de inmediato, sin esperar al siguiente heartbeat.
             sendCurrentLocation()
@@ -341,6 +362,7 @@ class AgoraRepository(
             uidsEnEscucha.remove(uid)
             cerrarPttRemoto(uid)
             if (esBodycam(uid)) {
+                bodycamsEnCanal.remove(uid)
                 onBodycamStreamChanged(uid, streaming = false)
                 // Si se va del canal con el PTT abierto no llega ningun cambio de
                 // estado de audio, y el aviso se quedaria colgado para siempre.
@@ -787,7 +809,8 @@ class AgoraRepository(
         if (_remoteVideoStopped.value == uid) _remoteVideoStopped.value = null
         uidsEnEscucha.add(uid)
         rtcEngine.muteRemoteVideoStream(uid, false)
-        rtcEngine.muteRemoteAudioStream(uid, false)
+        // Un directo abierto se oye, salvo el de la camara propia: seria la voz del agente.
+        rtcEngine.muteRemoteAudioStream(uid, !debeSonar(uid))
     }
 
     /** Deja de escuchar al agente [uid] y libera su vista al salir de la pantalla. */
@@ -798,7 +821,9 @@ class AgoraRepository(
         // es el PTT, que vive por su cuenta y no se apaga al dejar de ver el video.
         // Por lo mismo tampoco se silencia a un agente que este hablando por su PTT:
         // cerrar su video no cierra su radio.
-        if (!esBodycam(uid) && uid !in _pttsRemotos.value) {
+        if (esBodycam(uid) || uid in _pttsRemotos.value) {
+            rtcEngine.muteRemoteAudioStream(uid, !debeSonar(uid))
+        } else {
             rtcEngine.muteRemoteAudioStream(uid, true)
         }
         rtcEngine.setupRemoteVideo(VideoCanvas(null, VideoCanvas.RENDER_MODE_HIDDEN, uid))
@@ -811,7 +836,27 @@ class AgoraRepository(
      * microfono abierto, asi que suscribirse de forma permanente no mete ruido.
      */
     private fun escucharBodycam(uid: Int) {
-        engine?.muteRemoteAudioStream(uid, false)
+        engine?.muteRemoteAudioStream(uid, !debeSonar(uid))
+    }
+
+    /** La regla de [EscuchaDelPtt] con el estado de ahora. */
+    private fun debeSonar(uid: Int): Boolean = EscuchaDelPtt.debeSonar(
+        uid = uid,
+        esBodycam = esBodycam(uid),
+        uidBodycamPropia = uidBodycamDelAgente(),
+        bodycamConectada = bodycamConectada.value,
+        viendoDirecto = uid in uidsEnEscucha,
+    )
+
+    /**
+     * Al conectar o soltar la camara propia cambia quien suena: se vuelve a aplicar la
+     * regla a las bodycams del canal y a los telefonos que estan hablando.
+     */
+    private fun reaplicarEscuchaDelPtt() {
+        val rtcEngine = engine ?: return
+        (bodycamsEnCanal + _pttsRemotos.value.keys).forEach { uid ->
+            rtcEngine.muteRemoteAudioStream(uid, !debeSonar(uid))
+        }
     }
 
     /** True si el sistema ya concedio el microfono; el PTT no puede abrirse sin el. */
@@ -1056,15 +1101,19 @@ class AgoraRepository(
         val id = UUID.randomUUID().toString()
         sosBodycamEnBackend[uid] = id
         ultimoLatidoBodycamMillis = System.currentTimeMillis()
+        // La W1 manda su GNSS con SOS_POS justo tras abrir el SOS, antes de que Agora vea
+        // su video: aqui ya ha llegado. Sin fix suyo, la del telefono que la lleva puesta.
+        val posicion = PosicionesDelSos.deBodycam(posicionBodycamPropia(), lastLatitude, lastLongitude)
         sosNotifier.inicio(
             sosId = id,
             channel = canal,
             uid = uid,
             officer = placaDelAgente(),
-            // La camara no tiene GPS: va la posicion de este telefono, que la lleva puesta.
-            latitude = lastLatitude,
-            longitude = lastLongitude,
+            latitude = posicion?.latitud,
+            longitude = posicion?.longitud,
             bwcId = bwcDelUid(uid),
+            positionSource = posicion?.fuente,
+            accuracyM = posicion?.precisionM,
         )
     }
 
@@ -1249,10 +1298,12 @@ class AgoraRepository(
                 // aleatorio (a diferencia del de una bodycam, que cae en su rango),
                 // asi que la suscripcion no puede estar cableada: se abre al oir
                 // el anuncio.
-                engine?.muteRemoteAudioStream(remoteUid, false)
+                // Con la bodycam conectada suena ella: el telefono ni lo abre ni pita.
+                val suena = debeSonar(remoteUid)
+                engine?.muteRemoteAudioStream(remoteUid, !suena)
                 // El tono va antes de apuntarlo, para no sonar dos veces si
                 // llegase un "ptt_on" repetido del mismo agente.
-                if (remoteUid !in _pttsRemotos.value) avisarDeQueEntraOtro()
+                if (suena && remoteUid !in _pttsRemotos.value) avisarDeQueEntraOtro()
                 _pttsRemotos.update { it + (remoteUid to mensaje.optString("officer")) }
             }
 

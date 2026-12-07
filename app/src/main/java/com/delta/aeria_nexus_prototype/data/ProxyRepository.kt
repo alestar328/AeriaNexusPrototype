@@ -62,7 +62,8 @@ class ProxyRepository(
         scope.launch {
             evidencia.proxiesSinTerminar().forEach { it.delete() }
             evidencia.videosSinProxy().forEach { claro ->
-                transcripciones.prepararSiFalta(claro, grabadaPor = "phone")
+                // IA desactivada en main (7-dic-2026): sin transcripcion en el telefono.
+                // transcripciones.prepararSiFalta(claro, grabadaPor = "phone")
                 Log.d(TAG, "rehaciendo el proxy de un video que se quedo a medias")
                 val proxy = hacerProxy(claro, proxyOf = EvidenceCrypto.sha256(claro))
                 if (!claro.delete()) Log.w(TAG, "no se pudo borrar el claro de un video ya cifrado")

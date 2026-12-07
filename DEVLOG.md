@@ -6,6 +6,65 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-07 (4) — TOR 92, 1 y 186: posición del SOS de la W1, perfil de grabación y PTT (rama dev_production_noAIyet)
+
+Decisiones del usuario por aeria-nexus-83 (CHANGELOG 2026-12-07 (2)). Sin instalar ni commitear. 179 tests OK (12 nuevos).
+- **TOR 92:** el SOS de la bodycam sale con la posición GNSS de la W1 si tiene un fix válido, con `SOS_POS:{gps}`
+  (acordado con bodycamserver-87) o con el `gps` del último STATUS, de menos de 10 min. Si no, va la del teléfono.
+  Se añaden `position_source` (bodycam/phone) y `accuracy_m` al `sos/start` (`PosicionesDelSos`, `GpsDeBodycam.leerSosPos`).
+- **TOR 1:** `bodycam_settings` de la respuesta del latido → `REC_PROFILE:<1080p|720p>` a la W1, solo por v2, atada y
+  con el mismo bwc_id. Se manda tras BIND_OK y cuando cambia, y se vuelve a intentar tras REC_PROFILE_FAIL.
+  `health.recording_profile` ya viaja en bodycam_health.
+- **TOR 186/93:** `EscuchaDelPtt`: el teléfono nunca suena su propia W1, y con la W1 conectada calla todo el PTT (y
+  no pita); al soltarla vuelve a sonar. Se reaplica al conectar o soltar la cámara. Los directos abiertos se oyen,
+  salvo el propio. Pendiente en la W1: no sonar el PTT del teléfono de su agente.
+- Guion del PTT actualizado.
+- Después, con bodycamserver-87: `PHONE_UID:<uid sin signo>` a la W1 (transport.md §4.3). Sale tras BIND_OK si el
+  móvil ya está en el canal, o al entrar en él, y otra vez si cambia el uid. La W1 silencia el PTT de su propio teléfono.
+- Nexus acepta `position_source` y `accuracy_m` (migración 0038) y manda `bodycam_settings`; en local, sin desplegar.
+- Post-grabación de 30 s de la W1 (TOR 91, transport.md §4.4, W1 7019cf6): el STATUS trae `recording:false` +
+  `post_roll_s`. Decisión del usuario: las gafas siguen grabando hasta que termina. `BodycamRepository.postGrabacionS`;
+  ReleGafas cuenta la post-grabación como captura y espera 8 s antes de parar (sondeo de STATUS cada 5 s y su respuesta). Volver a grabar
+  en ese rato no reabre las gafas. Con una W1 antigua, las gafas paran unos 8 s más tarde. 179 tests OK; sin probar.
+
+## 2026-12-07 (3) — Filas TOR PARTIAL: guiones de prueba (rama dev_production_noAIyet)
+
+Encargo de aeria-nexus-83. Sin cambios de código; guiones en `docs/pruebas-diarias-movil.md`, sección «Filas TOR PARTIAL».
+- 110, 94, 231 y 111: el latido ya manda `bodycam_health` y `bodycam_position` (solo con STATUS cifrado, de la misma
+  conexión y de menos de 600 s), y el SOS lleva uid, source, bwc_id y device_id. Faltan los pasos en aparato.
+- 186 y 93 (PTT): guion P1-P6. **Hueco en el código:** el móvil escucha a toda bodycam, también la suya, y suena con
+  cualquier ptt_on aunque tenga bodycam conectada, así que no cumple «un aparato por agente, nunca el propio»
+  (requisitos del 14-sep). Sin programar; necesita el OK del usuario.
+- 229 y 89 (4G): nada ata a Agora, el latido ni las subidas a la wifi; no hace falta programar. Ojo: las subidas
+  también irán por datos.
+- 92: espera la decisión del usuario.
+- A5 del guion ajustado: sin informe con IA en producción.
+
+## 2026-12-07 (2) — main al día, la app pasa a llamarse AeriaNexus y la IA queda comentada
+
+Pedido del usuario:
+- main avanzada hasta tel/estado-unidades (fast-forward a 932acb2, sin commit de merge). Sin push.
+- Nombre: `app_name` = «AeriaNexus» y `rootProject.name` = «AeriaNexus». El applicationId y el
+  paquete (`com.delta.aeria_nexus_prototype`) NO cambian: cambiarlos sería otra app y obligaría
+  a reenrolar (Keystore, alta, bóveda).
+- Comentado, marcado con «IA desactivada en main (7-dic-2026)» para poder volver atrás:
+  transcripción con Whisper en el teléfono (vídeo y nota de audio en ActiveIncidentViewModel,
+  vídeos de las gafas, rescate al arrancar y en ProxyRepository), recepción de las transcripciones
+  de la W1 (`transcripcionesDeBodycam.arrancar()`) y el botón GENERATE RMS DRAFT de la ficha,
+  que era la única entrada al informe con IA y al formulario RMS. Las clases siguen en el código,
+  y también la librería nativa de Whisper.
+- Compila; 167 tests OK. Sin instalar ni commitear.
+
+## 2026-12-07 — Producción sin informe por IA: revisión del contrato (sin programar)
+
+Encargo de aeria-nexus-83 (pedido del usuario): AI_REPORTS_ENABLED apagado en producción;
+generate da 409 `reports_disabled` y GET by-device-id trae `analysis.reportsEnabled=false`.
+La build 54a2ecc ya aguanta: con canGenerate=false no lanza el POST ni espera en bucle, pero
+dice «The analysis has not started yet…». El botón GENERATE RMS DRAFT de la ficha se pinta sin
+red, así que para ocultarlo se ha pedido a Nexus un flag global (latido o sesión), o
+reportsEnabled también en el 404, y no depender del texto de stage_detail. Queda por decidir
+qué pasa con los informes que ya existen. SIN PROGRAMAR hasta el OK del usuario.
+
 ## 2026-12-03 (4) — Prueba de turno: INC_000060 de la W1 no sale en INCIDENTS (diagnóstico)
 
 Redmi con 1.26-debug-20261203-1431 (54a2ecc). La pantalla dice «No bodycam incidents in Nexus.» sin

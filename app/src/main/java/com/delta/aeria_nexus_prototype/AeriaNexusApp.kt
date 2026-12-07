@@ -33,7 +33,8 @@ class AeriaNexusApp : Application() {
         AppContainer.evidenceUploader.reconcile()
         // El agente lee en la boveda tambien lo que transcribe la bodycam: se trae en
         // cuanto la camara avisa o, al reconectar, lo que diga su lista de subidas.
-        AppContainer.transcripcionesDeBodycam.arrancar()
+        // IA desactivada en main (7-dic-2026): sin transcripciones de la bodycam.
+        // AppContainer.transcripcionesDeBodycam.arrancar()
         vigilarSesionParaLaRadio()
     }
 
@@ -49,7 +50,8 @@ class AeriaNexusApp : Application() {
     private fun rescatarCapturasAMedias() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             AppContainer.localEvidenceRepository.sellarLasQueFallaron()
-            AppContainer.transcripcionRepository.reanudar()
+            // IA desactivada en main (7-dic-2026): sin transcripcion en el telefono.
+            // AppContainer.transcripcionRepository.reanudar()
             AppContainer.proxyRepository.reanudar()
         }
     }

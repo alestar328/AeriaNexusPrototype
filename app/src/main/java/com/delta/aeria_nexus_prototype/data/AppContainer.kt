@@ -170,6 +170,10 @@ object AppContainer {
             uidBodycamPropia = {
                 bodycamRepository.uidAgoraBodycam.takeIf { bodycamRepository.isConnected }
             },
+            uidBodycamDelAgente = { bodycamRepository.uidAgoraBodycam },
+            bodycamConectada = bodycamRepository.conectada,
+            alEntrarConUid = bodycamRepository::anunciarUidDelTelefono,
+            posicionBodycamPropia = { bodycamRepository.posicionDeLaUnidadConectada() },
             placaDelAgente = { incidentRepository.agenteDeLaSesion().placa },
             accesoAgora = accesoAgora,
         )

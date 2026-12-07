@@ -152,7 +152,8 @@ fun IncidentDetailScreen(
                 TimelineCard(incident.timeline)
             }
 
-            ActionButton(status = incident.status, onGenerateReport = onGenerateReport)
+            // IA desactivada en main (7-dic-2026): sin informe generado con IA ni formulario RMS.
+            // ActionButton(status = incident.status, onGenerateReport = onGenerateReport)
         }
     }
 

@@ -133,6 +133,8 @@ class LatidoDePresencia(
             val respuesta = conexion.inputStream.bufferedReader().use { it.readText() }
             // Cada 200 trae, o no, la orden de directo vigente: sin ella se para (live-view.md §2).
             directo.alLatir(DirectoDeSupervision.ordenDeRespuesta(respuesta))
+            // Perfil de grabacion de la W1 (TOR 1). Sin el bloque, la camara sigue con el suyo.
+            perfilDeGrabacion(respuesta)?.let { (bwcId, perfil) -> bodycam.pedirPerfilDeGrabacion(bwcId, perfil) }
             // Solo el codigo y el intervalo: nada de la posicion del agente en el log.
             intervaloDeRespuesta(respuesta).also {
                 Log.d(TAG, "presence: 200, con fix=${cuerpo.has("latitude")}, siguiente en ${it ?: "?"} s")
@@ -220,6 +222,19 @@ class LatidoDePresencia(
             val json = JSONObject().put("latitude", p.latitud).put("longitude", p.longitud).put("age_s", p.edadS)
             p.precisionM?.let { json.put("accuracy_m", it) }
             return json
+        }
+
+        /**
+         * `bodycam_settings` de la respuesta (presence.md «Recording settings»): unidad y
+         * perfil. Null si no viene, si falta algo o si el perfil no es uno que admita la W1.
+         */
+        fun perfilDeGrabacion(respuesta: String): Pair<String, String>? = try {
+            val ajustes = JSONObject(respuesta).optJSONObject("bodycam_settings")
+            val bwcId = ajustes?.optString("bwc_id").orEmpty()
+            val perfil = ajustes?.optString("recording_profile").orEmpty()
+            if (bwcId.isNotEmpty() && perfil in BodycamRepository.PERFILES_DE_GRABACION) bwcId to perfil else null
+        } catch (e: JSONException) {
+            null
         }
 
         /** `next_in_s` acotado a 10–300 s; null si no viene o no se entiende. */

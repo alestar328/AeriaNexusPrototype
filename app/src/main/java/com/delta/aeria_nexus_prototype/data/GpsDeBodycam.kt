@@ -38,6 +38,27 @@ object GpsDeBodycam {
     fun leer(estado: JSONObject, conexion: ConexionBodycam, ahoraMillis: Long): FixDeBodycam? {
         val unidad = estado.optString("unit_id").takeIf { it.isNotEmpty() } ?: return null
         val gps = estado.optJSONObject("gps") ?: return null
+        return fixDe(gps, unidad, conexion, ahoraMillis)
+    }
+
+    /**
+     * La linea `SOS_POS:{json}` que manda la W1 justo despues de abrir un SOS (TOR 92), con
+     * el mismo JSON que el `gps` del STATUS. [unidad] es la del ultimo STATUS: la linea no
+     * la trae. Mismas condiciones que [leer]: solo por el canal cifrado.
+     */
+    fun leerSosPos(linea: String, unidad: String?, conexion: ConexionBodycam, ahoraMillis: Long): FixDeBodycam? {
+        if (unidad.isNullOrEmpty()) return null
+        val gps = try {
+            JSONObject(linea.removePrefix(PREFIJO_SOS_POS))
+        } catch (e: org.json.JSONException) {
+            return null
+        }
+        return fixDe(gps, unidad, conexion, ahoraMillis)
+    }
+
+    const val PREFIJO_SOS_POS = "SOS_POS:"
+
+    private fun fixDe(gps: JSONObject, unidad: String, conexion: ConexionBodycam, ahoraMillis: Long): FixDeBodycam? {
         val latitud = gps.optDouble("lat", Double.NaN)
         val longitud = gps.optDouble("lon", Double.NaN)
         val edad = gps.optLong("age_s", -1L)

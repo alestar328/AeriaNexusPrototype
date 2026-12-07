@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Aeria-Nexus-Prototype"
+rootProject.name = "AeriaNexus"
 include(":app")

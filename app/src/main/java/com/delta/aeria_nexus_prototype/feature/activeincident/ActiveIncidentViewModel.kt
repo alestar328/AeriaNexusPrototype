@@ -341,10 +341,11 @@ class ActiveIncidentViewModel(
             _uiState.update { it.copy(pendingEvidence = video) }
             return
         }
-        _uiState.update { it.copy(isTranscribing = true) }
-        val transcripcion = transcripciones.preparar(destino.file, origenDe(sellada, video, inicioVideoMillis))
+        // IA desactivada en main (7-dic-2026): sin transcripcion en el telefono.
+        // _uiState.update { it.copy(isTranscribing = true) }
+        // val transcripcion = transcripciones.preparar(destino.file, origenDe(sellada, video, inicioVideoMillis))
         proxies.procesar(destino, sellada, video.id, activeIncident.value?.id, video.label)
-        clasificarTrasTranscribir(transcripcion, video)
+        clasificarTrasTranscribir(null, video)
     }
 
     private fun origenDe(sellada: EvidenceCrypto.Sealed, evidencia: EvidenceRecord, inicioMillis: Long?) =
@@ -435,10 +436,11 @@ class ActiveIncidentViewModel(
             _uiState.update { it.copy(pendingEvidence = nota) }
             return
         }
-        _uiState.update { it.copy(isTranscribing = true) }
-        val transcripcion = transcripciones.preparar(capturada.target.file, origenDe(sellada, nota, inicioAudioMillis))
+        // IA desactivada en main (7-dic-2026): sin transcripcion en el telefono.
+        // _uiState.update { it.copy(isTranscribing = true) }
+        // val transcripcion = transcripciones.preparar(capturada.target.file, origenDe(sellada, nota, inicioAudioMillis))
         localEvidence.discard(capturada.target)
-        clasificarTrasTranscribir(transcripcion, nota)
+        clasificarTrasTranscribir(null, nota)
     }
 
     fun generateWitnessQr() {
