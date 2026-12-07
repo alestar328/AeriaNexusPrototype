@@ -6,6 +6,13 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-07 (5) — Matriz TOR actualizada con lo del teléfono
+
+A petición del usuario, en `AeriaOne/AeriaOne_PNP_BWC_TOR_v10_Requirements_Matrix.xlsx` (columna feedback) se añade
+«[Update 2026-12-07, phone app]» a las filas 10, 94, 231, 111, 89, 115, 229 y 91. Las filas 1, 92, 93, 186 y 110 ya
+las había actualizado Nexus. Ninguna pasa a DONE: falta la prueba en aparato. Copia previa:
+`AeriaOne_PNP_BWC_TOR_v10_Requirements_Matrix.backup-2026-12-07-tel.xlsx`.
+
 ## 2026-12-07 (4) — TOR 92, 1 y 186: posición del SOS de la W1, perfil de grabación y PTT (rama dev_production_noAIyet)
 
 Decisiones del usuario por aeria-nexus-83 (CHANGELOG 2026-12-07 (2)). Sin instalar ni commitear. 179 tests OK (12 nuevos).
