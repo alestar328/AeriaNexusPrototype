@@ -1413,6 +1413,16 @@ class AgoraRepository(
         fun bwcDelUid(uid: Int): String? =
             if (uid in PRIMER_UID_BODYCAM..ULTIMO_UID_BODYCAM) "BWC-%04X".format(uid - PRIMER_UID_BODYCAM) else null
 
+        /**
+         * Uid de Agora de la bodycam [bwcId] (`BWC-7D6F` -> 42111), el inverso de [bwcDelUid]. Sale
+         * del certificado del AUTH: asi el SOS de la W1 no espera a su primer STATUS.
+         */
+        fun uidDeBwc(bwcId: String): Int? {
+            val sufijo = bwcId.removePrefix("BWC-").takeIf { it.length == 4 && it != bwcId } ?: return null
+            val uid = sufijo.toIntOrNull(16)?.plus(PRIMER_UID_BODYCAM) ?: return null
+            return uid.takeIf { it in PRIMER_UID_BODYCAM..ULTIMO_UID_BODYCAM }
+        }
+
         /** True si [uid] es una bodycam y no un telefono ni el grabador en la nube. */
         fun esBodycam(uid: Int): Boolean =
             uid == UID_BODYCAM_ANTIGUO || uid in PRIMER_UID_BODYCAM..ULTIMO_UID_BODYCAM

@@ -186,7 +186,11 @@ fun AppNavHost() {
         composable(Routes.BODYCAM) {
             BodycamControllerScreen(
                 viewModel = viewModel {
-                    BodycamControllerViewModel(AppContainer.bodycamRepository, AppContainer.buscadorBodycam)
+                    BodycamControllerViewModel(
+                        AppContainer.bodycamRepository,
+                        AppContainer.buscadorBodycam,
+                        AppContainer.identityRepository,
+                    )
                 },
                 onOpenLivestream = {
                     // Sin STATUS todavia no se sabe con que uid emite la camara, y un

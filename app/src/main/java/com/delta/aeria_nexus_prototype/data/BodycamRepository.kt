@@ -299,6 +299,25 @@ class BodycamRepository(
     @Volatile private var uidDelTelefono: Int? = null
     @Volatile private var uidEnviado: Int? = null
 
+    // Login de la W1 (transport.md §4.5, TOR 124/150): ver LoginDeBodycam.
+    private val _login = MutableStateFlow<EstadoDelLogin>(EstadoDelLogin.Ninguno)
+    val login: StateFlow<EstadoDelLogin> = _login.asStateFlow()
+
+    // Cuando dio el agente el PIN para conectar (reloj monotono). Una reconexion sola no lo trae.
+    @Volatile private var pinDadoEnMillis = 0L
+
+    // Ultima sesion abierta en una W1: camara (MAC), agente y hasta cuando. Con ella, volver a
+    // conectar la misma camara no vuelve a pedir el PIN (la W1 contestara LOGIN_NOT_NEEDED).
+    @Volatile private var sesionRecordada: Triple<String, String, Long>? = null
+
+    // Camara y nonce del AUTH de esta conexion, guardados hasta que el login deje atar.
+    @Volatile private var atarDespues: Pair<String, ByteArray>? = null
+    @Volatile private var nonceDeLaConexion: Pair<String, ByteArray>? = null
+    private var esperaDelLogin: Job? = null
+
+    // UPLOAD_LIST pedido antes del BIND_OK: sale en cuanto llegue.
+    @Volatile private var subidasPedidasSinAtar = false
+
     /** True si los permisos Bluetooth de runtime ya estan concedidos. */
     fun hasBluetoothPermission(): Boolean {
         // Antes de Android 12 el permiso BLUETOOTH es de instalacion, no de runtime.
@@ -432,6 +451,9 @@ class BodycamRepository(
             conexionEnCurso = conexion
             perfilEnviado = null
             uidEnviado = null
+            _login.value = EstadoDelLogin.Ninguno
+            atarDespues = null
+            nonceDeLaConexion = null
             lastRxMillis = System.currentTimeMillis()
             val abiertaEnMillis = SystemClock.elapsedRealtime()
             // Emparejar ANTES de anunciar CONNECTED: quien espera ese estado manda
@@ -622,10 +644,17 @@ class BodycamRepository(
                 // en otra corrutina, y el token no puede salir en claro. Mismo
                 // cerrojo que las escrituras, para que ninguna quede a medias.
                 salida.cifrarCon(resultado.canal)
+                // La unidad y su uid de Agora salen del certificado: el SOS de la W1 no
+                // depende de que haya llegado antes un STATUS.
+                AgoraRepository.uidDeBwc(resultado.bwcId)?.let { uidAgoraBodycam = it }
+                if (unidadConectada == null) unidadConectada = resultado.bwcId
                 marcarEnlace(EnlaceAutenticado.SI, "${resultado.bwcId} · ${resultado.sujeto} · canal cifrado")
                 // El emparejamiento dice QUE camara es; la atadura dice A QUIEN
-                // sirve. Son dos cosas distintas y esta es la segunda.
-                atarAlAgente(resultado.bwcId, resultado.nonceDeLaSesion)
+                // sirve. Son dos cosas distintas y esta es la segunda, que va
+                // despues del login de la W1 (§4.5).
+                nonceDeLaConexion = resultado.bwcId to resultado.nonceDeLaSesion
+                atarDespues = resultado.bwcId to resultado.nonceDeLaSesion
+                pedirLogin()
             }
 
             is ResultadoEmparejamiento.Rechazado ->
@@ -639,12 +668,148 @@ class BodycamRepository(
     }
 
     /**
-     * Lo que se guardo durante el emparejamiento sale ahora, cifrado si se acordo
-     * canal. Sin canal sale en claro: es el modo transicion, la camara lo sigue
-     * aceptando y no mandarlo dejaria al agente sin su REC_START.
+     * Lo que se guardo durante el emparejamiento sale ahora, por el canal cifrado. Si el
+     * AUTH tardo o fallo NO sale en claro (revision del 1-dic, aprobada el 7-dic): ahi
+     * puede haber un token o una clave, y la W1 con canal v2 lo rechazaria igual.
      */
     private fun soltarEnEspera() {
-        salida.sacarEnEspera().forEach(::enviar)
+        val enEspera = salida.sacarEnEspera()
+        if (salida.canal == null) {
+            if (enEspera.isNotEmpty()) Log.w(TAG, "sin canal cifrado: se descartan ${enEspera.size} orden(es) en espera")
+            return
+        }
+        enEspera.forEach(::enviar)
+    }
+
+    // ---- Login de la W1 (transport.md §4.5, TOR 124/150) ----
+
+    /** El agente acaba de dar su PIN, en primer plano, para conectar o repetir el login. */
+    fun aprobarPinParaConectar() {
+        pinDadoEnMillis = SystemClock.elapsedRealtime()
+    }
+
+    /**
+     * Si hay que pedir el PIN antes de conectar. No, sin agente con sesion (no habra BIND) o
+     * si esta misma camara tiene abierta la sesion de este agente: la W1 no repetira el login.
+     */
+    fun necesitaPinParaConectar(): Boolean {
+        val agente = AppContainer.identityRepository.status.value.identity?.userId ?: return false
+        val elegida = _bodycamElegida.value ?: return true
+        val recordada = sesionRecordada ?: return true
+        return !(recordada.first == elegida.mac && recordada.second == agente &&
+            recordada.third > SystemClock.elapsedRealtime())
+    }
+
+    /** El codigo que el agente ha leido en la pantalla de la W1. False si no tiene 6 digitos. */
+    fun enviarCodigoDeLogin(codigo: String): Boolean {
+        if (!LoginDeBodycam.codigoValido(codigo) || salida.canal == null) return false
+        if (_login.value !is EstadoDelLogin.CodigoEnPantalla) return false
+        cambiarLogin(EstadoDelLogin.Comprobando)
+        sendCommand("LOGIN_CODE:$codigo")
+        return true
+    }
+
+    /** Sin exigencia, el agente puede seguir sin login: la camara se ata igual. */
+    fun saltarLogin() {
+        if (LoginDeBodycam.EXIGIDO) return
+        cambiarLogin(EstadoDelLogin.SinLogin("skipped"))
+    }
+
+    /** Pide otro codigo (caducado, demasiados intentos, sesion caducada). Antes, el PIN. */
+    fun repetirLogin() {
+        if (!isConnected || salida.canal == null) return
+        pedirLogin()
+    }
+
+    private fun pedirLogin() {
+        esperaDelLogin?.cancel()
+        if (AppContainer.identityRepository.status.value.identity == null) {
+            // Sin agente no hay BIND que hacer: el login no serviria de nada.
+            cambiarLogin(EstadoDelLogin.SinLogin("no_agent"))
+            return
+        }
+        cambiarLogin(EstadoDelLogin.Pidiendo)
+        sendCommand(LoginDeBodycam.LOGIN_START)
+        // Una W1 vieja que no contesta nada: se sigue sin login, como hasta ahora.
+        esperaDelLogin = scope.launch {
+            delay(ESPERA_RESPUESTA_LOGIN_MILLIS)
+            if (_login.value == EstadoDelLogin.Pidiendo) cambiarLogin(EstadoDelLogin.SinLogin("not_supported"))
+        }
+    }
+
+    private fun conPin(): Boolean =
+        pinDadoEnMillis > 0 && SystemClock.elapsedRealtime() - pinDadoEnMillis < LoginDeBodycam.VALIDEZ_DEL_PIN_MILLIS
+
+    private fun atenderLogin(respuesta: RespuestaDeLogin) {
+        val ahora = SystemClock.elapsedRealtime()
+        val estabaAtada = _binding.value != null
+        Log.i(TAG, "login de la camara: $respuesta")
+        cambiarLogin(LoginDeBodycam.tras(_login.value, respuesta, conPin(), ahora))
+        when (respuesta) {
+            is RespuestaDeLogin.Mostrado -> {
+                esperaDelLogin?.cancel()
+                // Reconexion sola, sin el agente delante: sin exigencia se ata ya y el
+                // codigo queda para cuando abra la app (le pedira antes el PIN).
+                if (!conPin() && !LoginDeBodycam.EXIGIDO) atarSiToca(forzar = true)
+                // Sin exigencia, un codigo que nadie teclea no deja la camara sin atar.
+                if (!LoginDeBodycam.EXIGIDO) {
+                    esperaDelLogin = scope.launch {
+                        delay(respuesta.caducaEnS * 1_000L + MARGEN_CADUCIDAD_CODIGO_MILLIS)
+                        val estado = _login.value
+                        if (estado is EstadoDelLogin.CodigoEnPantalla || estado == EstadoDelLogin.Comprobando) {
+                            cambiarLogin(EstadoDelLogin.SinLogin("expired"))
+                        }
+                    }
+                }
+            }
+            // Login repetido con la camara ya atada: la sesion de la W1 es del agente del
+            // primer BIND que sigue al LOGIN_OK, asi que se vuelve a atar.
+            is RespuestaDeLogin.Ok -> if (estabaAtada && atarDespues == null) {
+                _binding.value?.let(::terminarAtaduraEnBackend)
+                atarDespues = nonceDeLaConexion
+                atarSiToca()
+            }
+            RespuestaDeLogin.Caducado ->
+                // La W1 sigue grabando; el telefono no corta nada, solo avisa (§4.5).
+                Log.w(TAG, "la sesion de la camara ha caducado: hay que repetir el login")
+            else -> Unit
+        }
+    }
+
+    private fun atenderErrorDuranteElLogin(linea: String) {
+        if (linea == "ERROR:login_required") {
+            Log.w(TAG, "la camara exige el login para esa orden")
+            if (_login.value is EstadoDelLogin.Abierto) cambiarLogin(EstadoDelLogin.SinLogin("login_required"))
+            return
+        }
+        // Un ERROR mientras se espera la respuesta a LOGIN_START: W1 sin login. Se sigue sin el.
+        if (_login.value == EstadoDelLogin.Pidiendo) cambiarLogin(EstadoDelLogin.SinLogin("not_supported"))
+    }
+
+    private fun cambiarLogin(nuevo: EstadoDelLogin) {
+        val anterior = _login.value
+        _login.value = nuevo
+        if (nuevo is EstadoDelLogin.Abierto) {
+            esperaDelLogin?.cancel()
+            val agente = AppContainer.identityRepository.status.value.identity?.userId
+            val mac = _bodycamElegida.value?.mac
+            if (agente != null && mac != null) sesionRecordada = Triple(mac, agente, nuevo.hastaMillis)
+        } else if (nuevo is EstadoDelLogin.SinLogin) {
+            sesionRecordada = null
+        }
+        if (anterior::class != nuevo::class && (nuevo is EstadoDelLogin.Abierto || nuevo is EstadoDelLogin.SinLogin)) {
+            val resultado = if (nuevo is EstadoDelLogin.SinLogin) "LOGIN_NONE:${nuevo.motivo}" else "LOGIN_OK"
+            AppContainer.auditoria.registrar(TipoEvento.BODYCAM_ENLACE, listOf("result" to resultado))
+        }
+        atarSiToca()
+    }
+
+    /** Manda el BIND guardado si el login ya lo permite (o si [forzar], sin exigencia). */
+    private fun atarSiToca(forzar: Boolean = false) {
+        val (bwcId, nonce) = atarDespues ?: return
+        if (!forzar && !LoginDeBodycam.puedeAtar(_login.value)) return
+        atarDespues = null
+        atarAlAgente(bwcId, nonce)
     }
 
     /**
@@ -708,9 +873,13 @@ class BodycamRepository(
      */
     private fun prestarToken() {
         scope.launch {
-            combine(_enlaceAutenticado, sesionBackend.actual) { enlace, sesion -> enlace to sesion }
-                .collectLatest { (enlace, sesion) ->
-                    if (enlace != EnlaceAutenticado.SI) return@collectLatest
+            // Despues del BIND_OK (§4.5): antes, la W1 no sabe aun de que agente es.
+            combine(_enlaceAutenticado, sesionBackend.actual, _binding) { enlace, sesion, atadura ->
+                Triple(enlace, sesion, atadura != null)
+            }
+                .distinctUntilChanged()
+                .collectLatest { (enlace, sesion, atada) ->
+                    if (enlace != EnlaceAutenticado.SI || !atada) return@collectLatest
                     if (sesion == null) {
                         sendCommand("TOKEN_CLEAR")
                     } else {
@@ -799,9 +968,11 @@ class BodycamRepository(
      */
     private fun pasarTonoSos() {
         scope.launch {
-            combine(_state, ajustesSos.tono) { estado, tono -> estado to tono }
-                .collectLatest { (estado, tono) ->
-                    if (estado == BodycamState.CONNECTED) sendCommand("SOS_TONE:${tono.name}")
+            // Tras el BIND_OK, como el resto de ordenes (§4.5).
+            combine(_binding, ajustesSos.tono) { atadura, tono -> (atadura != null) to tono }
+                .distinctUntilChanged()
+                .collectLatest { (atada, tono) ->
+                    if (atada && isConnected) sendCommand("SOS_TONE:${tono.name}")
                 }
         }
     }
@@ -1023,6 +1194,10 @@ class BodycamRepository(
                 Log.i(TAG, "camara ${declaracion.bwcId} atada a ${declaracion.userId}")
                 enviarPerfilSiToca()
                 enviarUidSiToca()
+                if (subidasPedidasSinAtar) {
+                    subidasPedidasSinAtar = false
+                    sendCommand("UPLOAD_LIST")
+                }
                 AppContainer.auditoria.registrar(
                     TipoEvento.ATADURA_CREADA,
                     listOf(
@@ -1036,6 +1211,11 @@ class BodycamRepository(
             linea.startsWith("BIND_FAIL") -> {
                 _binding.value = null
                 Log.e(TAG, "la camara rechazo la atadura: $linea")
+                // Sesion de la W1 de otro agente (§4.5): hay que repetir el login y atar despues.
+                if (linea.substringAfter(':', "") == "login_required") {
+                    atarDespues = nonceDeLaConexion
+                    _login.value = EstadoDelLogin.SinLogin("login_required")
+                }
                 AppContainer.auditoria.registrar(
                     TipoEvento.ATADURA_RECHAZADA,
                     listOf("bwc" to pendienteDeAtar?.bwcId, "detail" to linea.substringAfter(":", "")),
@@ -1057,6 +1237,10 @@ class BodycamRepository(
         }
         if (line.startsWith("BIND_") || line.startsWith("UNBIND_")) {
             atenderRespuestaDeAtadura(line)
+            return
+        }
+        LoginDeBodycam.leer(line)?.let {
+            atenderLogin(it)
             return
         }
         when {
@@ -1091,7 +1275,8 @@ class BodycamRepository(
                     _isPttOn.value = estado.optBoolean("ptt", _isPttOn.value)
                     fileServerIp = estado.optString("file_server_ip").takeIf { it.isNotEmpty() }
                     fileServerPort = estado.optInt("file_server_port", fileServerPort)
-                    uidAgoraBodycam = estado.optInt("stream_uid").takeIf { it > 0 }
+                    // Sin stream_uid se queda el del certificado (AUTH): el SOS no depende del STATUS.
+                    estado.optInt("stream_uid").takeIf { it > 0 }?.let { uidAgoraBodycam = it }
                     unidadConectada = estado.optString("unit_id").takeIf { it.isNotEmpty() }
                     conexion.unidad = unidadConectada
                     // Solo por el canal cifrado: en claro cualquiera podria colar una posicion.
@@ -1099,6 +1284,11 @@ class BodycamRepository(
                     val ahora = SystemClock.elapsedRealtime()
                     fixGps = if (cifrado) GpsDeBodycam.leer(estado, conexion, ahora) else null
                     saludDeLaCamara = if (cifrado) SaludDeBodycam.leer(estado, conexion, ahora) else null
+                    if (cifrado && estado.has("login")) {
+                        cambiarLogin(
+                            LoginDeBodycam.segunStatus(_login.value, estado.optString("login"), estado.optInt("login_s", 0), ahora),
+                        )
+                    }
                 } catch (e: Exception) {
                     Log.w(TAG, "STATUS ilegible de la bodycam")
                 }
@@ -1133,6 +1323,7 @@ class BodycamRepository(
             }
             // OK:x / ERROR:x — respuestas a los comandos enviados.
             line.startsWith("OK:") || line.startsWith("ERROR:") -> {
+                if (line.startsWith("ERROR:")) atenderErrorDuranteElLogin(line)
                 applyStateChange(line)
                 _commandResponses.tryEmit(line)
             }
@@ -1177,7 +1368,14 @@ class BodycamRepository(
     }
 
     /** Pide a la bodycam la lista de subidas. La respuesta llega en [subidas]. */
-    fun pedirSubidas() = sendCommand("UPLOAD_LIST")
+    fun pedirSubidas() {
+        // Tras el BIND_OK (§4.5); si aun no hay atadura, sale en cuanto llegue.
+        if (_binding.value == null) {
+            subidasPedidasSinAtar = true
+            return
+        }
+        sendCommand("UPLOAD_LIST")
+    }
 
     /**
      * Cancela la subida de un incidente o la devuelve a la cola de la bodycam. Cancelar
@@ -1260,6 +1458,8 @@ class BodycamRepository(
         fixGps = null
         saludDeLaCamara = null
         conexionEnCurso = null
+        esperaDelLogin?.cancel()
+        _login.value = EstadoDelLogin.Ninguno
         emparejamiento = null
         salida.cerrar()
         // La atadura NO sobrevive al enlace: un corte de Bluetooth es rutinario y
@@ -1322,7 +1522,7 @@ class BodycamRepository(
      * exija contestara 401 y el visor no abrira, que es lo correcto.
      */
     private suspend fun pedirTokenDelVisor(): String? {
-        if (salida.canal == null) return null
+        if (salida.canal == null || _binding.value == null) return null
         val linea = coroutineScope {
             // Escuchando antes de pedir: la respuesta puede llegar antes de que first() empiece.
             val respuesta = async(start = CoroutineStart.UNDISPATCHED) {
@@ -1426,6 +1626,12 @@ class BodycamRepository(
 
         // La camara contesta al momento; si tarda mas, se abre el visor sin token.
         private const val ESPERA_TOKEN_VISOR_MILLIS = 3_000L
+
+        // Lo que se espera la respuesta a LOGIN_START antes de dar la W1 por vieja.
+        private const val ESPERA_RESPUESTA_LOGIN_MILLIS = 10_000L
+
+        // Tras caducar el codigo, unos segundos por si el LOGIN_CODE ya iba de camino.
+        private const val MARGEN_CADUCIDAD_CODIGO_MILLIS = 3_000L
 
         // Rotacion de los frames segun la fuente, ajustadas en campo:
         // visor de foto (2026-07-12: con 90 quedaba girada a la derecha).

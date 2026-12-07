@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -56,6 +57,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.delta.aeria_nexus_prototype.data.BodycamRepository
 import com.delta.aeria_nexus_prototype.data.BodycamState
 import com.delta.aeria_nexus_prototype.data.DispositivoCercano
+import com.delta.aeria_nexus_prototype.data.EstadoDelLogin
+import com.delta.aeria_nexus_prototype.data.LoginDeBodycam
 import com.delta.aeria_nexus_prototype.ui.components.AppScaffold
 import com.delta.aeria_nexus_prototype.ui.components.CardSurface
 import com.delta.aeria_nexus_prototype.ui.components.DeviceActionButton
@@ -114,6 +117,28 @@ fun BodycamControllerScreen(
 
     if (faltaPermiso) PermisoBodycamDialog(onDismiss = { faltaPermiso = false })
 
+    // Login de la W1 (transport.md §4.5): el PIN antes de conectar y el codigo de su pantalla.
+    uiState.pinPara?.let {
+        PinParaLaBodycamDialog(
+            error = uiState.errorDePin,
+            onConfirmar = viewModel::confirmarPin,
+            onCancelar = viewModel::cancelarPin,
+        )
+    }
+    val login = uiState.login
+    val esperandoCodigo = login is EstadoDelLogin.CodigoEnPantalla || login == EstadoDelLogin.Comprobando
+    if (esperandoCodigo && uiState.pinPara == null &&
+        !(login is EstadoDelLogin.CodigoEnPantalla && login.necesitaPin && !uiState.pinDado)
+    ) {
+        CodigoDeLaBodycamDialog(
+            codigoIncorrecto = (login as? EstadoDelLogin.CodigoEnPantalla)?.codigoIncorrecto == true,
+            comprobando = login == EstadoDelLogin.Comprobando,
+            puedeSaltar = !LoginDeBodycam.EXIGIDO,
+            onEnviar = viewModel::enviarCodigo,
+            onSaltar = viewModel::saltarLogin,
+        )
+    }
+
     if (uiState.mostrarSelector) {
         SelectorBodycamDialog(
             buscando = uiState.buscando,
@@ -149,10 +174,15 @@ fun BodycamControllerScreen(
         onOpenViewfinder = onOpenViewfinder,
         onOpenRecordingMonitor = onOpenRecordingMonitor,
         onOpenUploads = onOpenUploads,
+        onRepetirLogin = viewModel::repetirLogin,
         modifier = Modifier,
     )
 
 }
+
+// Sin login por algo que el agente puede arreglar: se le ofrece repetirlo.
+private val MOTIVOS_PARA_REPETIR_LOGIN =
+    setOf("session_expired", "expired", "too_many", "skipped", "login_required", "logout")
 
 @Composable
 private fun BodycamControllerContent(
@@ -168,6 +198,7 @@ private fun BodycamControllerContent(
     onOpenViewfinder: () -> Unit,
     onOpenRecordingMonitor: () -> Unit,
     onOpenUploads: () -> Unit,
+    onRepetirLogin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val conectada = uiState.connectionState == BodycamState.CONNECTED
@@ -183,6 +214,16 @@ private fun BodycamControllerContent(
 
         if (uiState.commandFeedback != null) {
             FeedbackBanner(text = uiState.commandFeedback)
+        }
+
+        // La W1 sigue grabando sin login; aqui se avisa para repetirlo (§4.5).
+        val sinLogin = uiState.login as? EstadoDelLogin.SinLogin
+        if (conectada && sinLogin != null && sinLogin.motivo in MOTIVOS_PARA_REPETIR_LOGIN) {
+            SecondaryPanelButton(
+                text = if (sinLogin.motivo == "session_expired") "BODYCAM LOGIN EXPIRED · LOG IN" else "BODYCAM NOT LOGGED IN · LOG IN",
+                icon = Icons.Filled.Lock,
+                onClick = onRepetirLogin,
+            )
         }
 
         Spacer(Modifier.weight(1f))

@@ -6,6 +6,26 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-07 (6) — Login de la W1: PIN en el móvil y código en su pantalla (TOR 124/150)
+
+Plan aprobado por el usuario (vía Nexus). main del móvil llevada a 47c00bc (avance rápido desde dev_production_noAIyet,
+decisión del usuario, sin push) y programado en main con la exigencia APAGADA (`LoginDeBodycam.EXIGIDO = false`).
+Contrato: aeria-contracts transport.md §4.5 (lo escribió la W1, CHANGELOG 2026-12-07 (8)).
+
+- CONNECT pide antes el PIN del agente (el de la app, con sus 5 intentos y bloqueo; via `bodycam_login`). No lo pide si
+  esa misma W1 tiene abierta la sesión de este agente, ni sin agente (no habrá BIND).
+- Tras AUTH v2: `LOGIN_START` → `LOGIN_NOT_NEEDED` (se ata) o `LOGIN_SHOWN` → diálogo del código → `LOGIN_CODE` →
+  `LOGIN_OK` → BIND. Sin exigencia hay SKIP, y un código que nadie teclea no deja la W1 sin atar (al caducar se ata igual).
+  W1 vieja (ERROR o 10 s sin respuesta): sigue sin login, como antes. `BIND_FAIL:login_required` → repetir el login.
+- Reconexión sola con código en pantalla: sin exigencia se ata ya; al abrir el controlador se pide PIN y código.
+- `LOGIN_OK` con la W1 ya atada → se vuelve a atar (la sesión es del agente del primer BIND tras el login).
+- LOGIN_EXPIRED o `login:none` en el STATUS: la W1 sigue grabando; botón «BODYCAM LOGIN EXPIRED · LOG IN» en el controlador.
+- Arreglos de la revisión del 1-dic: la cola en espera ya no sale en claro si el AUTH falla o tarda; TOKEN, SOS_TONE,
+  UPLOAD_LIST y PREVIEW_TOKEN solo tras BIND_OK; el uid de Agora y la unidad salen del certificado del AUTH (el SOS
+  de la W1 no espera al STATUS, y un STATUS sin stream_uid ya no lo borra).
+- Ficheros: `LoginDeBodycam.kt`, `LoginBodycamDialogs.kt` (nuevos), BodycamRepository, BodycamControllerViewModel/Screen,
+  AgoraRepository.uidDeBwc, AppNavHost. Tests `LoginDeBodycamTest` (10): 189 OK. Sin instalar ni probar en aparato.
+
 ## 2026-12-07 (5) — Matriz TOR actualizada con lo del teléfono
 
 A petición del usuario, en `AeriaOne/AeriaOne_PNP_BWC_TOR_v10_Requirements_Matrix.xlsx` (columna feedback) se añade

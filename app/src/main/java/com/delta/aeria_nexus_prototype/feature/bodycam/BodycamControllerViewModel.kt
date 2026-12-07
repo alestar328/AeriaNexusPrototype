@@ -6,6 +6,9 @@ import com.delta.aeria_nexus_prototype.data.BodycamRepository
 import com.delta.aeria_nexus_prototype.data.BodycamState
 import com.delta.aeria_nexus_prototype.data.BuscadorBodycam
 import com.delta.aeria_nexus_prototype.data.DispositivoCercano
+import com.delta.aeria_nexus_prototype.data.EstadoDelLogin
+import com.delta.aeria_nexus_prototype.data.identity.CambioDePin
+import com.delta.aeria_nexus_prototype.data.identity.IdentityRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -30,7 +33,16 @@ data class BodycamControllerUiState(
     val mostrarSelector: Boolean = false,
     val buscando: Boolean = false,
     val cercanas: List<DispositivoCercano> = emptyList(),
+    // Login de la W1 (transport.md §4.5): para que se pide el PIN ahora, si se pide.
+    val pinPara: PinPara? = null,
+    val errorDePin: String? = null,
+    val login: EstadoDelLogin = EstadoDelLogin.Ninguno,
+    // El agente dio el PIN en esta pantalla: el dialogo del codigo ya no lo vuelve a pedir.
+    val pinDado: Boolean = false,
 )
+
+/** Para que se pide el PIN: conectar, repetir el login o un codigo que llego sin el. */
+enum class PinPara { CONECTAR, REPETIR_LOGIN, CODIGO }
 
 /**
  * Controlador remoto de la bodycam W1 por Bluetooth. El livestream desde aqui
@@ -41,6 +53,7 @@ data class BodycamControllerUiState(
 class BodycamControllerViewModel(
     private val bodycamRepository: BodycamRepository,
     private val buscadorBodycam: BuscadorBodycam,
+    private val identidad: IdentityRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -64,6 +77,15 @@ class BodycamControllerViewModel(
         viewModelScope.launch {
             bodycamRepository.state.collect { estado ->
                 _uiState.update { it.copy(connectionState = estado) }
+            }
+        }
+        viewModelScope.launch {
+            bodycamRepository.login.collect { login ->
+                _uiState.update {
+                    // Codigo en pantalla tras una reconexion sola: antes del codigo, el PIN.
+                    val pedirPin = login is EstadoDelLogin.CodigoEnPantalla && login.necesitaPin && !it.pinDado
+                    it.copy(login = login, pinPara = if (pedirPin && it.pinPara == null) PinPara.CODIGO else it.pinPara)
+                }
             }
         }
         viewModelScope.launch {
@@ -101,7 +123,52 @@ class BodycamControllerViewModel(
         }
     }
 
-    fun connect() = bodycamRepository.connect()
+    /** Conectar pide antes el PIN del agente, salvo que esta camara ya tenga su sesion abierta. */
+    fun connect() {
+        if (bodycamRepository.necesitaPinParaConectar()) {
+            _uiState.update { it.copy(pinPara = PinPara.CONECTAR, errorDePin = null, pinDado = false) }
+        } else {
+            bodycamRepository.connect()
+        }
+    }
+
+    fun confirmarPin(pin: String) {
+        val para = _uiState.value.pinPara ?: return
+        when (identidad.comprobarPinActual(pin, via = "bodycam_login")) {
+            CambioDePin.OK -> {
+                _uiState.update { it.copy(pinPara = null, errorDePin = null, pinDado = true) }
+                bodycamRepository.aprobarPinParaConectar()
+                when (para) {
+                    PinPara.CONECTAR -> bodycamRepository.connect()
+                    PinPara.REPETIR_LOGIN -> bodycamRepository.repetirLogin()
+                    PinPara.CODIGO -> Unit
+                }
+            }
+            CambioDePin.PIN_ACTUAL_INCORRECTO -> {
+                val quedan = identidad.status.value.attemptsLeft
+                _uiState.update { it.copy(errorDePin = "Wrong PIN. $quedan attempt(s) left.") }
+            }
+            // Agotados los intentos, la app se bloquea como en el desbloqueo.
+            else -> _uiState.update { it.copy(pinPara = null, errorDePin = null) }
+        }
+    }
+
+    fun cancelarPin() {
+        // Sin PIN no hay codigo que teclear: sin exigencia, la camara sigue sin login.
+        if (_uiState.value.pinPara == PinPara.CODIGO) bodycamRepository.saltarLogin()
+        _uiState.update { it.copy(pinPara = null, errorDePin = null) }
+    }
+
+    fun enviarCodigo(codigo: String) {
+        bodycamRepository.enviarCodigoDeLogin(codigo)
+    }
+
+    fun saltarLogin() = bodycamRepository.saltarLogin()
+
+    /** Pedir otro codigo (caducado, demasiados intentos, sesion de la W1 caducada). */
+    fun repetirLogin() {
+        _uiState.update { it.copy(pinPara = PinPara.REPETIR_LOGIN, errorDePin = null, pinDado = false) }
+    }
 
     fun disconnect() = bodycamRepository.disconnect()
 
@@ -139,7 +206,7 @@ class BodycamControllerViewModel(
     fun elegirBodycam(dispositivo: DispositivoCercano) {
         cerrarSelector()
         bodycamRepository.elegirBodycam(dispositivo)
-        bodycamRepository.connect()
+        connect()
     }
 
     fun cerrarSelector() {
