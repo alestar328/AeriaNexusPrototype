@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.delta.aeria_nexus_prototype.data.AppContainer
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.core.RepeatMode
@@ -154,6 +155,7 @@ fun OperationsScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         BrandHeader()
+        AvisoDeActualizacion(AppContainer.actualizaciones)
 
         // Las dos tarjetas grandes se reparten con weight el alto que
         // realmente queda en este telefono, en lugar de usar alturas

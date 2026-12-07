@@ -6,6 +6,21 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-07 (7) — Actualizaciones de la app desde Nexus (TOR 128) y almacenamiento libre (TOR 114)
+
+Contrato: aeria-contracts `app-updates.md`. Anotado en `presence.md` y en el CHANGELOG 2026-12-07 (12).
+- El latido manda `app_version`, `app_version_code` y `storage_free_mb`, y `app_update_result` tras un fallo o
+  aplazamiento, hasta que un latido recibe 200. Lee `app_update` de la respuesta.
+- `ActualizacionesRepository`: descarga a la caché y comprueba el sha256, el paquete, el versionCode (igual al
+  anunciado y mayor) y la huella del firmante igual a la instalada. Después instala con PackageInstaller más
+  `REQUEST_INSTALL_PACKAGES`; Android pide confirmar (el móvil no es device owner).
+- La tarjeta «App update» de Operations solo sale en reposo (sin grabación del móvil, la W1 o las gafas, ni
+  post-grabación, SOS, PTT propio o directo de la W1). Tiene INSTALL, LATER (no si es obligatoria) y OPEN SETTINGS.
+  Los motivos de fallo usan las mismas palabras que la W1.
+- Sin anuncio no cambia nada. La firma sigue con la clave actual hasta que el usuario decida la keystore de release.
+- `ActualizacionDeLaApp.kt`, `ActualizacionesRepository.kt` y `AvisoDeActualizacion.kt` son nuevos; también cambian
+  el manifiesto, AppContainer y LatidoDePresencia. 6 tests nuevos, 195 en total, todos OK. Sin instalar ni probar.
+
 ## 2026-12-07 (6) — Login de la W1: PIN en el móvil y código en su pantalla (TOR 124/150)
 
 Plan aprobado por el usuario (vía Nexus). main del móvil llevada a 47c00bc (avance rápido desde dev_production_noAIyet,

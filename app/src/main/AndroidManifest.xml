@@ -54,6 +54,10 @@
          No se distribuye por Play, asi que este permiso no necesita justificacion. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Actualizaciones que anuncia Nexus (app-updates.md, TOR 128). El agente confirma
+         cada instalacion: el telefono no es device owner. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- networkSecurityConfig: sin http en release (COM-004); en depuracion se
          permite hacia el backend de desarrollo. El visor de la W1 en la wifi local
          va aparte, ver data/red/HttpEnRedLocal.kt.
@@ -117,6 +121,11 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Respuesta del instalador de Android a una actualizacion; solo nos la manda el sistema. -->
+        <receiver
+            android:name=".data.actualizacion.ResultadoDeInstalacionReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"

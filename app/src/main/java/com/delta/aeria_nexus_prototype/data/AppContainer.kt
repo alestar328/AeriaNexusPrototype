@@ -28,7 +28,14 @@ import com.delta.aeria_nexus_prototype.data.upload.ManifestUploader
 import com.delta.aeria_nexus_prototype.data.upload.UploadConfig
 import com.delta.aeria_nexus_prototype.data.upload.UploadSessions
 import com.delta.aeria_nexus_prototype.data.video.ProxyEncoder
+import com.delta.aeria_nexus_prototype.data.actualizacion.ActualizacionDeLaApp
+import com.delta.aeria_nexus_prototype.data.actualizacion.ActualizacionesRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -115,6 +122,9 @@ object AppContainer {
     lateinit var vigilanteDeCaducidad: VigilanteDeCaducidad
         private set
     lateinit var latidoDePresencia: LatidoDePresencia
+
+    // Actualizaciones de la app que anuncia Nexus en el latido (app-updates.md, TOR 128).
+    lateinit var actualizaciones: ActualizacionesRepository
         private set
 
     /** Diario de auditoria local (workflow 61). Lo primero en crearse: todos registran en el. */
@@ -318,7 +328,10 @@ object AppContainer {
         val directo = DirectoDeSupervision(uploadConfig, bodycamRepository, agoraRepository).also { it.arrancar() }
         AvisoDeSubidasBodycam(appContext, bodycamRepository, agoraRepository.sosActive).arrancar()
         incidentesDeBodycam = IncidentesDeBodycamRepository(AnotacionesBackend(uploadConfig), locationRepository)
-        latidoDePresencia = LatidoDePresencia(appContext, uploadConfig, locationRepository, bodycamRepository, directo)
+        actualizaciones = ActualizacionesRepository(appContext, algoEnMarcha())
+        latidoDePresencia = LatidoDePresencia(
+            appContext, uploadConfig, locationRepository, bodycamRepository, directo, actualizaciones,
+        )
         vigilarCaducidad()
     }
 
@@ -339,6 +352,30 @@ object AppContainer {
         }
         vigilanteDeCaducidad = VigilanteDeCaducidad(identityRepository, auditoria, grabando)
         vigilanteDeCaducidad.arrancar()
+    }
+
+    /**
+     * Grabacion, SOS, PTT o directo en marcha, aqui o en un periferico: entonces no se ofrece
+     * instalar una actualizacion, que reinicia la app (app-updates.md §4).
+     */
+    private fun algoEnMarcha(): StateFlow<Boolean> {
+        val capturando = combine(
+            incidentRepository.activeIncident,
+            localEvidenceRepository.grabandoAudio,
+            gafasCommandRepository.grabando,
+            bodycamRepository.isRecording,
+            bodycamRepository.postGrabacionS,
+        ) { incidente, audio, gafas, bodycam, postGrabacion ->
+            incidente?.isRecording == true || audio || gafas || bodycam || postGrabacion != null
+        }
+        return combine(
+            capturando,
+            agoraRepository.sosActive,
+            agoraRepository.pttPropioActivo,
+            bodycamRepository.isStreaming,
+        ) { captura, sos, ptt, directo ->
+            !ActualizacionDeLaApp.puedeOfrecerse(captura, sos, ptt, directo)
+        }.stateIn(CoroutineScope(SupervisorJob() + Dispatchers.Default), SharingStarted.Eagerly, true)
     }
 
     /**

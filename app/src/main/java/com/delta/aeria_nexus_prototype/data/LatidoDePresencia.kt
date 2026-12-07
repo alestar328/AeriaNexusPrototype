@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.location.Location
 import android.os.BatteryManager
+import android.os.StatFs
 import android.util.Log
 import com.delta.aeria_nexus_prototype.data.red.ConexionBackend
 import com.delta.aeria_nexus_prototype.data.upload.UploadConfig
@@ -25,6 +26,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
+import com.delta.aeria_nexus_prototype.data.actualizacion.ActualizacionDeLaApp
+import com.delta.aeria_nexus_prototype.data.actualizacion.ActualizacionesRepository
+import com.delta.aeria_nexus_prototype.data.actualizacion.ResultadoDeActualizacion
 
 /** Lo que cuenta un latido. Todo opcional: un latido vacio solo dice "sigo vivo". */
 data class DatosDelLatido(
@@ -40,6 +44,12 @@ data class DatosDelLatido(
     val bodycamPosicion: PosicionDeBodycam? = null,
     // Estado de la propia bodycam (TOR linea 110), ya con age_s; solo con bwcId.
     val bodycamSalud: JSONObject? = null,
+    // Version instalada y, si lo hay, el fallo o aplazamiento de una actualizacion (app-updates.md §5).
+    val appVersionCode: Long? = null,
+    val appVersion: String? = null,
+    // MB libres donde se guarda la evidencia del telefono (alertas, TOR 114).
+    val almacenamientoLibreMb: Long? = null,
+    val resultadoDeActualizacion: ResultadoDeActualizacion? = null,
 )
 
 data class PosicionDelLatido(
@@ -64,6 +74,7 @@ class LatidoDePresencia(
     private val ubicacion: LocationRepository,
     private val bodycam: BodycamRepository,
     private val directo: DirectoDeSupervision,
+    private val actualizaciones: ActualizacionesRepository,
 ) {
 
     private val ultimaPosicion = MutableStateFlow<Location?>(null)
@@ -106,11 +117,12 @@ class LatidoDePresencia(
             Log.d(TAG, "presence: no se manda (sin servidor, sin sesion o token rechazado)")
             return null
         }
-        val cuerpo = cuerpoDelLatido(datosActuales())
-        return withContext(Dispatchers.IO) { enviar(base + RUTA, token, cuerpo) }
+        val datos = datosActuales()
+        val cuerpo = cuerpoDelLatido(datos)
+        return withContext(Dispatchers.IO) { enviar(base + RUTA, token, cuerpo, datos.resultadoDeActualizacion) }
     }
 
-    private fun enviar(url: String, token: String, cuerpo: JSONObject): Long? {
+    private fun enviar(url: String, token: String, cuerpo: JSONObject, resultado: ResultadoDeActualizacion?): Long? {
         val conexion = ConexionBackend.abrir(url)
         return try {
             conexion.requestMethod = "POST"
@@ -135,6 +147,9 @@ class LatidoDePresencia(
             directo.alLatir(DirectoDeSupervision.ordenDeRespuesta(respuesta))
             // Perfil de grabacion de la W1 (TOR 1). Sin el bloque, la camara sigue con el suyo.
             perfilDeGrabacion(respuesta)?.let { (bwcId, perfil) -> bodycam.pedirPerfilDeGrabacion(bwcId, perfil) }
+            // Version nueva de la app (TOR 128); sin el bloque, no hay nada que ofrecer.
+            resultado?.let(actualizaciones::resultadoContado)
+            actualizaciones.alLatir(ActualizacionDeLaApp.leerAnuncio(respuesta))
             // Solo el codigo y el intervalo: nada de la posicion del agente en el log.
             intervaloDeRespuesta(respuesta).also {
                 Log.d(TAG, "presence: 200, con fix=${cuerpo.has("latitude")}, siguiente en ${it ?: "?"} s")
@@ -169,6 +184,10 @@ class LatidoDePresencia(
             bwcId = bwcId,
             bodycamPosicion = bodycam.posicionParaElLatido(bwcId),
             bodycamSalud = bodycam.saludParaElLatido(bwcId),
+            appVersionCode = runCatching { actualizaciones.versionInstalada() }.getOrNull(),
+            appVersion = actualizaciones.nombreDeVersionInstalada(),
+            almacenamientoLibreMb = almacenamientoLibreMb(),
+            resultadoDeActualizacion = actualizaciones.resultadoParaElLatido(),
             bodycam = if (!emparejada) null else when {
                 bodycam.state.value != BodycamState.CONNECTED -> "disconnected"
                 bodycam.isRecording.value -> "recording"
@@ -176,6 +195,12 @@ class LatidoDePresencia(
             },
         )
     }
+
+    /** Del volumen de la evidencia (la carpeta externa de la app); null si no esta montado. */
+    private fun almacenamientoLibreMb(): Long? = runCatching {
+        val carpeta = context.getExternalFilesDir(null) ?: context.filesDir
+        StatFs(carpeta.path).availableBytes / (1024 * 1024)
+    }.getOrNull()
 
     // Con el foreground service en marcha el proceso nunca baja de "servicio en primer
     // plano"; solo IMPORTANCE_FOREGROUND significa que hay una pantalla delante.
@@ -215,6 +240,10 @@ class LatidoDePresencia(
             datos.bodycam?.let { cuerpo.put("bodycam", it) }
             datos.bodycamPosicion?.let { cuerpo.put("bodycam_position", posicionDeBodycam(it)) }
             datos.bodycamSalud?.let { cuerpo.put("bodycam_health", it) }
+            datos.appVersionCode?.let { cuerpo.put("app_version_code", it) }
+            datos.appVersion?.let { cuerpo.put("app_version", it) }
+            datos.almacenamientoLibreMb?.let { cuerpo.put("storage_free_mb", it) }
+            datos.resultadoDeActualizacion?.let { cuerpo.put("app_update_result", ActualizacionDeLaApp.resultadoEnJson(it)) }
             return cuerpo
         }
 
