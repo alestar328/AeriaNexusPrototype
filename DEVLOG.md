@@ -6,6 +6,14 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-09 — Visor remoto girado 90° a la derecha (rama `tel/visor-postroll-mapa`)
+
+Tras instalar, el usuario vio el REMOTE VIEWFINDER girado. `PREVIEW_ROTATION_DEGREES` pasa de 0 a 90 (sentido
+horario), girando en el móvil y no en la W1, como se acordó el 1-dic. `createBitmap` intercambia ancho y alto y el
+visor pinta con `ContentScale.Fit`, así que la imagen no se estira. El visor no tiene zoom ni pantalla completa.
+El monitor de grabación (VIEW RECORDING) sigue en -90: hay que mirarlo, porque ahora puede recibir la misma fuente
+de GPU. 202 tests OK.
+
 ## 2026-12-08 — Encargo tras la prueba en aparatos: visor, post-grabación y ficha del Map (rama `tel/visor-postroll-mapa`)
 
 - **Post-grabación quitada (decisión del usuario):** la W1 la pone a 0. ReleGafas ya no espera 8 s: las gafas paran

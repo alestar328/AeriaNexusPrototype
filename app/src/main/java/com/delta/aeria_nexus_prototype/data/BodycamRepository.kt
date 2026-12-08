@@ -1633,9 +1633,11 @@ class BodycamRepository(
         // Tras caducar el codigo, unos segundos por si el LOGIN_CODE ya iba de camino.
         private const val MARGEN_CADUCIDAD_CODIGO_MILLIS = 3_000L
 
-        // Rotacion de los frames segun la fuente, ajustadas en campo:
-        // visor de foto (2026-07-12: con 90 quedaba girada a la derecha).
-        const val PREVIEW_ROTATION_DEGREES = 0f
+        // Rotacion de los frames segun la fuente, ajustadas en campo. El giro se hace en el
+        // telefono, nunca en la W1 (acordado el 1-dic con el directo del panel). Visor de foto:
+        // desde el 8-dic la W1 sirve los frames de su GPU, que llegan girados; el usuario pidio
+        // 90 a la derecha (9-dic-2026). createBitmap intercambia ancho y alto: no se estira.
+        const val PREVIEW_ROTATION_DEGREES = 90f
         // Monitor de grabacion (2026-07-12: el TextureView llega girado 90
         // a la derecha; se endereza con 90 a la izquierda).
         const val MONITOR_ROTATION_DEGREES = -90f
