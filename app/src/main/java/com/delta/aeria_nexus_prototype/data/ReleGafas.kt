@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -13,9 +12,12 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "ReleGafas"
 
-// La W1 solo contesta al STATUS que pide el telefono cada 5 s: post_roll_s llega en el
-// siguiente sondeo y su respuesta. 8 s dejan margen a un Bluetooth lento.
-private const val ESPERA_ANTES_DE_PARAR_MILLIS = 8_000L
+/**
+ * Si las gafas tienen que estar grabando: con la W1 grabando, emitiendo o en post-grabacion.
+ * Sin post-grabacion (`post_roll_s` 0 o ausente) paran a la vez que la W1.
+ */
+internal fun laBodycamCaptura(grabando: Boolean, transmitiendo: Boolean, postGrabacionS: Int?): Boolean =
+    grabando || transmitiendo || (postGrabacionS ?: 0) > 0
 
 /** Que paso con las gafas la ultima vez que la bodycam empezo a grabar. */
 enum class GafasEnLaGrabacion {
@@ -81,17 +83,12 @@ class ReleGafas(
      */
     fun vigilar(alcance: CoroutineScope) {
         alcance.launch {
-            combine(bodycam.isRecording, bodycam.isStreaming, bodycam.postGrabacionS) { grabando, transmitiendo, postS ->
-                grabando || transmitiendo || postS != null
-            }
+            combine(bodycam.isRecording, bodycam.isStreaming, bodycam.postGrabacionS, ::laBodycamCaptura)
                 .distinctUntilChanged()
                 .collectLatest { laBodycamEstaCapturando ->
-                    // Tras parar, la W1 sigue grabando 30 s (post-grabacion, TOR 91) y las
-                    // gafas la acompanan hasta el final (decision del usuario, 7-dic-2026).
-                    // Su post_roll_s llega con el siguiente STATUS, hasta 5 s despues de
-                    // REC_STOP: se espera un poco antes de parar. Si en ese rato llega la
-                    // post-grabacion o se vuelve a grabar, collectLatest cancela la parada.
-                    if (!laBodycamEstaCapturando) delay(ESPERA_ANTES_DE_PARAR_MILLIS)
+                    // Sin post-grabacion en la W1 (decision del usuario, 8-dic-2026): las gafas
+                    // paran a la vez que ella, sin esperar. Si una W1 todavia la tuviera, su
+                    // post_roll_s del STATUS cuenta como captura y las gafas la acompanan.
                     // El SOS se distingue aqui y no dentro: si las gafas fallan, un
                     // SOS avisa al oficial y una grabacion normal no. No es lo mismo
                     // perderse el apoyo de una camara en una emergencia que en una
@@ -109,8 +106,8 @@ class ReleGafas(
     }
 
     private fun alEmpezar(esSos: Boolean) {
-        // Volver a grabar durante la espera o la post-grabacion sigue el mismo incidente en
-        // la W1: las gafas, que no llegaron a parar, siguen con el mismo video.
+        // Si las gafas ya graban (una post-grabacion que encadena otra grabacion), siguen
+        // con el mismo video en vez de abrir otro.
         if (_estado.value == GafasEnLaGrabacion.GRABANDO) return
         Log.i(TAG, "la bodycam esta capturando: se manda grabar a las gafas")
         gafas.iniciarGrabacion { obedecieron ->

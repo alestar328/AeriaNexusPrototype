@@ -69,8 +69,11 @@ class BodycamViewfinderViewModel(
                         respuesta == "OK:PREVIEW_START" ->
                             _uiState.update { it.copy(mensajeError = null) }
                         respuesta == "OK:PHOTO" -> showFeedback("Photo captured on bodycam")
-                        respuesta.startsWith("ERROR:") ->
-                            _uiState.update { it.copy(mensajeError = respuesta.removePrefix("ERROR:")) }
+                        // Con la W1 armada, PREVIEW_START da ERROR («Captura activa») y el visor
+                        // sale igual de su camara en marcha: el error solo cuenta si no hay imagen.
+                        respuesta.startsWith("ERROR:") -> _uiState.update {
+                            if (it.frame != null) it else it.copy(mensajeError = respuesta.removePrefix("ERROR:"))
+                        }
                     }
                 }
             }
@@ -98,8 +101,10 @@ class BodycamViewfinderViewModel(
      */
     private suspend fun frameLoop() {
         while (true) {
+            // En modo foto se abre el stream aunque la W1 no confirme su visor: armada,
+            // contesta ERROR a PREVIEW_START y sirve igual la imagen de su camara (8-dic-2026).
             val fuenteViva = when (mode) {
-                ViewfinderMode.PHOTO -> _uiState.value.previewActive
+                ViewfinderMode.PHOTO -> true
                 ViewfinderMode.RECORDING -> _uiState.value.recordingActive
             }
             if (fuenteViva) {
@@ -110,7 +115,7 @@ class BodycamViewfinderViewModel(
                     ViewfinderMode.RECORDING -> BodycamRepository.MONITOR_ROTATION_DEGREES
                 }
                 bodycamRepository.streamPreviewFrames(rotacion).collect { frame ->
-                    _uiState.update { it.copy(frame = frame) }
+                    _uiState.update { it.copy(frame = frame, mensajeError = null) }
                 }
                 if (mode == ViewfinderMode.PHOTO) {
                     bodycamRepository.sendCommand("PREVIEW_START")

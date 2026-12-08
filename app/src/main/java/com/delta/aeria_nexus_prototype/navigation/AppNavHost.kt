@@ -272,6 +272,7 @@ fun AppNavHost() {
                         AppContainer.batteryRepository,
                         AppContainer.agoraRepository,
                         AppContainer.historialSos,
+                        AppContainer.agentesEnTurno,
                     )
                 },
                 onOpenLivestream = { uid -> navController.navigate(Routes.livestream(uid)) },

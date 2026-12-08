@@ -40,6 +40,7 @@ fun SosLivestreamDialog(
         title = { Text("SOS active", color = RojoCritico, fontWeight = FontWeight.Black) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                agente.ficha?.let { Text(lineaDeLaFicha(it), fontWeight = FontWeight.Bold) }
                 agente.sosTelefonoUid?.let { uid ->
                     BotonDirecto(
                         texto = if (ambos) "VIEW PHONE LIVESTREAM" else "VIEW LIVESTREAM",

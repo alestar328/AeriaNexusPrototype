@@ -68,6 +68,9 @@ object AppContainer {
         private set
     lateinit var agoraRepository: AgoraRepository
     lateinit var historialSos: HistorialSos
+
+    // Nombre, rango y placa de cada marcador del Map (GET officers/on-duty).
+    lateinit var agentesEnTurno: AgentesEnTurno
         private set
     lateinit var bodycamRepository: BodycamRepository
         private set
@@ -168,6 +171,7 @@ object AppContainer {
         ajustesSos = AjustesSos(appContext)
         bodycamRepository = BodycamRepository(appContext, sesionBackend, ajustesSos)
         historialSos = HistorialSos(appContext, HistorialSosBackend(uploadConfig))
+        agentesEnTurno = AgentesEnTurno(uploadConfig)
         accesoAgora = AccesoAgoraRepository(appContext, uploadConfig, sesionBackend)
         agoraRepository = AgoraRepository(
             context = appContext,

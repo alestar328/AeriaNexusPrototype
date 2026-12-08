@@ -6,6 +6,22 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-08 — Encargo tras la prueba en aparatos: visor, post-grabación y ficha del Map (rama `tel/visor-postroll-mapa`)
+
+- **Post-grabación quitada (decisión del usuario):** la W1 la pone a 0. ReleGafas ya no espera 8 s: las gafas paran
+  a la vez que la W1. Si una W1 todavía mandara `post_roll_s` > 0, cuenta como captura (`laBodycamCaptura`). El móvil no
+  tiene cuenta atrás en UPLOADS. Tests `ReleGafasTest`: 197 OK.
+- **Visor remoto con imagen fija:** el fallo era de la W1 (dev_visor_postroll, 4e1a70e). Con la W1 armada, el visor
+  copiaba la pantalla dormida y repetía el mismo JPEG; ahora saca los frames de la GPU, a unos 10 fps. En el móvil,
+  el modo foto abre el stream aunque la W1 conteste ERROR a PREVIEW_START («Captura activa»), y ese error ya no tapa
+  la imagen. El canal sigue siendo el 8080 y el formato no cambia. Orientación sin verificar: si sale girada, se
+  avisa a la W1.
+- **Ficha del agente en el Map:** `GET {api_url}officers/on-duty` (presence.md, «Who is each marker»; Nexus en
+  local). `AgentesEnTurno` la pide al abrir el Map, cada 3 min y ante un uid desconocido (como mucho una vez por
+  minuto), y casa cada marcador por `agora_uid` o `bwc_uid`. Al tocar un agente sale `FichaDeAgenteDialog` con el
+  nombre, la placa, el rango y la unidad. En un agente en SOS, la ficha va en el aviso «SOS active». Tests
+  `FichasDeAgentesTest`: 201 OK. Sin instalar.
+
 ## 2026-12-07 (7) — Actualizaciones de la app desde Nexus (TOR 128) y almacenamiento libre (TOR 114)
 
 Contrato: aeria-contracts `app-updates.md`. Anotado en `presence.md` y en el CHANGELOG 2026-12-07 (12).

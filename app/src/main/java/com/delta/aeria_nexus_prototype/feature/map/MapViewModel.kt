@@ -2,7 +2,9 @@ package com.delta.aeria_nexus_prototype.feature.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.delta.aeria_nexus_prototype.data.AgentesEnTurno
 import com.delta.aeria_nexus_prototype.data.AgoraRepository
+import com.delta.aeria_nexus_prototype.data.FichaDeAgente
 import com.delta.aeria_nexus_prototype.data.BatteryRepository
 import com.delta.aeria_nexus_prototype.data.FinDeSos
 import com.delta.aeria_nexus_prototype.data.HistorialDelBackend
@@ -40,6 +42,8 @@ data class RemoteAgentMarker(
     // su telefono y el de la bodycam que lleva. Null el que no este emitiendo.
     val sosTelefonoUid: Int? = null,
     val sosBodycamUid: Int? = null,
+    // Quien es, de GET officers/on-duty; null si Nexus aun no lo ha dicho (se pinta sin nombre).
+    val ficha: FichaDeAgente? = null,
 ) {
     val tieneSos: Boolean get() = sosTelefonoUid != null || sosBodycamUid != null
 }
@@ -115,6 +119,7 @@ class MapViewModel(
     private val batteryRepository: BatteryRepository,
     private val agoraRepository: AgoraRepository,
     private val historialSos: HistorialSos,
+    private val agentesEnTurno: AgentesEnTurno,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MapUiState())
@@ -133,6 +138,26 @@ class MapViewModel(
             }
         }
         observarRedTactica()
+        ponerNombreALosMarcadores()
+    }
+
+    /**
+     * Nombre, rango y placa de cada marcador (presence.md, «Who is each marker»): al abrir el
+     * Map, cada pocos minutos y cuando aparece un uid que Nexus aun no ha contado.
+     */
+    private fun ponerNombreALosMarcadores() {
+        viewModelScope.launch {
+            while (true) {
+                agentesEnTurno.refrescar(forzar = true)
+                delay(AgentesEnTurno.CADA_MILLIS)
+            }
+        }
+        viewModelScope.launch {
+            agoraRepository.remoteAgents.collect { agentes ->
+                val conocidos = agentesEnTurno.porUid.value
+                if (agentes.keys.any { it !in conocidos }) agentesEnTurno.refrescar()
+            }
+        }
     }
 
     /** Arranca los flujos de GPS. Llamar solo con el permiso ya concedido. */
@@ -179,8 +204,9 @@ class MapViewModel(
             combine(
                 agoraRepository.remoteAgents,
                 agoraRepository.activeSosAlerts,
+                agentesEnTurno.porUid,
                 tick,
-            ) { agentes, alertas, _ -> agentes.values.map { it.toMarker(alertas) } }
+            ) { agentes, alertas, fichas, _ -> agentes.values.map { it.toMarker(alertas, fichas) } }
                 .collect { marcadores ->
                     _uiState.update { it.copy(remoteAgents = marcadores) }
                 }
@@ -304,7 +330,7 @@ class MapViewModel(
         )
     }
 
-    private fun RemoteAgent.toMarker(alertas: Map<Int, SosAlert>): RemoteAgentMarker {
+    private fun RemoteAgent.toMarker(alertas: Map<Int, SosAlert>, fichas: Map<Int, FichaDeAgente>): RemoteAgentMarker {
         val sinSenal = System.currentTimeMillis() - lastSeenMillis > STALE_AFTER_MILLIS
         return RemoteAgentMarker(
             uid = uid,
@@ -314,6 +340,7 @@ class MapViewModel(
             lastSeenLabel = if (sinSenal) "Last seen: ${formatClock(lastSeenMillis)}" else "",
             sosTelefonoUid = uid.takeIf { it in alertas },
             sosBodycamUid = bodycamUid?.takeIf { it in alertas },
+            ficha = fichas[uid] ?: bodycamUid?.let { fichas[it] },
         )
     }
 

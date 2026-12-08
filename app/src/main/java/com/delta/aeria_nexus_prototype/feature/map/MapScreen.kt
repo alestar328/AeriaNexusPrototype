@@ -121,7 +121,7 @@ fun MapScreen(
     // con el dialogo abierto, se cierra solo en lugar de ofrecer un directo muerto.
     var uidAgenteTocado by remember { mutableStateOf<Int?>(null) }
     var historialAbierto by remember { mutableStateOf(false) }
-    val agenteTocado = uiState.remoteAgents.firstOrNull { it.uid == uidAgenteTocado && it.tieneSos }
+    val agenteTocado = uiState.remoteAgents.firstOrNull { it.uid == uidAgenteTocado }
 
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -277,7 +277,11 @@ fun MapScreen(
             )
         }
 
-        agenteTocado?.let { agente ->
+        agenteTocado?.takeIf { !it.tieneSos }?.let { agente ->
+            FichaDeAgenteDialog(ficha = agente.ficha, onDismiss = { uidAgenteTocado = null })
+        }
+
+        agenteTocado?.takeIf { it.tieneSos }?.let { agente ->
             SosLivestreamDialog(
                 agente = agente,
                 onOpenLivestream = { uid ->
@@ -490,7 +494,7 @@ private fun RemoteAgentMarkerView(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .clickable(enabled = agente.tieneSos, onClick = onClick),
+                .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             if (!agente.isStale) {
