@@ -1638,8 +1638,8 @@ class BodycamRepository(
         // desde el 8-dic la W1 sirve los frames de su GPU, que llegan girados; el usuario pidio
         // 90 a la derecha (9-dic-2026). createBitmap intercambia ancho y alto: no se estira.
         const val PREVIEW_ROTATION_DEGREES = 90f
-        // Monitor de grabacion (2026-07-12: el TextureView llega girado 90
-        // a la derecha; se endereza con 90 a la izquierda).
-        const val MONITOR_ROTATION_DEGREES = -90f
+        // Monitor de grabacion. Era -90 (2026-07-12, TextureView girado). El 9-dic-2026 el
+        // usuario lo vio en horizontal y pidio 90 mas a la derecha: el giro neto queda en 0.
+        const val MONITOR_ROTATION_DEGREES = 0f
     }
 }

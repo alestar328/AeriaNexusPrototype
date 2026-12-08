@@ -11,8 +11,8 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 Tras instalar, el usuario vio el REMOTE VIEWFINDER girado. `PREVIEW_ROTATION_DEGREES` pasa de 0 a 90 (sentido
 horario), girando en el móvil y no en la W1, como se acordó el 1-dic. `createBitmap` intercambia ancho y alto y el
 visor pinta con `ContentScale.Fit`, así que la imagen no se estira. El visor no tiene zoom ni pantalla completa.
-El monitor de grabación (VIEW RECORDING) sigue en -90: hay que mirarlo, porque ahora puede recibir la misma fuente
-de GPU. 202 tests OK.
+El monitor de grabación (VIEW RECORDING) salía en horizontal en la prueba del usuario: `MONITOR_ROTATION_DEGREES`
+pasa de -90 a 0 (90 más a la derecha). 203 tests OK.
 
 ## 2026-12-08 — Encargo tras la prueba en aparatos: visor, post-grabación y ficha del Map (rama `tel/visor-postroll-mapa`)
 

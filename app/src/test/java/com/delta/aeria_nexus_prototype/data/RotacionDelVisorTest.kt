@@ -10,4 +10,10 @@ class RotacionDelVisorTest {
     fun elVisorDeFotoGiraNoventaGradosALaDerecha() {
         assertEquals(90f, BodycamRepository.PREVIEW_ROTATION_DEGREES)
     }
+
+    /** 9-dic: el monitor de grabacion se veia en horizontal; -90 + 90 a la derecha = 0. */
+    @Test
+    fun elMonitorDeGrabacionNoSeGira() {
+        assertEquals(0f, BodycamRepository.MONITOR_ROTATION_DEGREES)
+    }
 }
