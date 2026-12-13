@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pin
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Wifi
@@ -84,6 +85,7 @@ fun ProfileScreen(
     profile: FichaDelAgente,
     onOpenVault: () -> Unit,
     onChangePin: () -> Unit,
+    onBodycamPin: () -> Unit,
     onEndShift: () -> Unit,
     onOpenAuditLog: () -> Unit,
     /** Durante un SOS no se puede terminar el turno: la emergencia manda. */
@@ -167,6 +169,15 @@ fun ProfileScreen(
                     color = TextoPrincipal,
                     enabled = true,
                     onClick = onChangePin,
+                )
+                HorizontalDivider(color = BordeMuySutil)
+                SessionRow(
+                    icon = Icons.Filled.Videocam,
+                    title = "Bodycam PIN",
+                    subtitle = "For signing in on the bodycam without your phone",
+                    color = TextoPrincipal,
+                    enabled = true,
+                    onClick = onBodycamPin,
                 )
                 HorizontalDivider(color = BordeMuySutil)
                 SessionRow(

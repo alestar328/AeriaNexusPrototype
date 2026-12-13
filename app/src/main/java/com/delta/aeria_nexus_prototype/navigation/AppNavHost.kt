@@ -49,6 +49,8 @@ import com.delta.aeria_nexus_prototype.feature.operations.OperationsScreen
 import com.delta.aeria_nexus_prototype.feature.operations.OperationsViewModel
 import com.delta.aeria_nexus_prototype.feature.audit.AuditLogScreen
 import com.delta.aeria_nexus_prototype.feature.audit.AuditLogViewModel
+import com.delta.aeria_nexus_prototype.feature.bodycampin.BodycamPinScreen
+import com.delta.aeria_nexus_prototype.feature.bodycampin.BodycamPinViewModel
 import com.delta.aeria_nexus_prototype.feature.pinchange.ChangePinScreen
 import com.delta.aeria_nexus_prototype.feature.pinchange.ChangePinViewModel
 import com.delta.aeria_nexus_prototype.feature.profile.ProfileScreen
@@ -82,6 +84,7 @@ object Routes {
     // Boveda de evidencia cifrada, protegida por la contrasena del agente.
     const val VAULT = "profile/vault"
     const val CHANGE_PIN = "profile/change-pin"
+    const val BODYCAM_PIN = "profile/bodycam-pin"
     const val AUDIT_LOG = "profile/audit-log"
     const val INCIDENT_DETAIL = "incidents/{id}"
     const val BODYCAM_INCIDENT = "incidents/bodycam/{id}"
@@ -322,6 +325,7 @@ fun AppNavHost() {
                 ),
                 onOpenVault = { navController.navigate(Routes.VAULT) },
                 onChangePin = { navController.navigate(Routes.CHANGE_PIN) },
+                onBodycamPin = { navController.navigate(Routes.BODYCAM_PIN) },
                 // TrustGate cambia a la pantalla de bloqueo en cuanto el estado pasa a
                 // LOCKED: no hace falta navegar a ningun sitio.
                 onEndShift = { AppContainer.identityRepository.terminarTurno() },
@@ -335,6 +339,13 @@ fun AppNavHost() {
         composable(Routes.AUDIT_LOG) {
             AuditLogScreen(
                 viewModel = viewModel { AuditLogViewModel(AppContainer.auditoria) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.BODYCAM_PIN) {
+            BodycamPinScreen(
+                viewModel = viewModel { BodycamPinViewModel(AppContainer.iamClient) },
                 onBack = { navController.popBackStack() },
             )
         }

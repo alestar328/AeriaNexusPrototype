@@ -6,6 +6,18 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-09 (2) — PIN de bodycam desde el móvil (rama `develop`, antes `tel/pin-bodycam`)
+
+Encargo de Nexus (transport.md §4.6, CHANGELOG 17). Es el PIN de 6 dígitos con el que el agente entra en la W1 sin
+teléfono, junto con su placa; no es el PIN del teléfono.
+- **Perfil:** nueva fila «Bodycam PIN» que abre `feature/bodycampin/BodycamPinScreen`. Usa el mismo teclado y los
+  mismos puntos que el PIN del teléfono, en dos pasos (PIN y repetir PIN), con el texto «This PIN is for signing in
+  on the bodycam without your phone. It is not your phone PIN.»
+- **Envío:** `IamClient.fijarPinDeBodycam` hace `PUT iam/me/bodycam-pin` con la sesión del teléfono (`post` admite
+  ahora `metodo`). Un 200 enseña «PIN SET» y la fecha en la hora del teléfono (`PinDeBodycam`). Un 400 `weak_pin`
+  enseña el `detail` de Nexus y vuelve al primer paso (`IamException.detalle`). La debilidad la decide solo Nexus.
+- `PinDeBodycamTest`: 206 tests OK. Sin commitear ni instalar; Nexus está en local, sin desplegar (migración 0046).
+
 ## 2026-12-09 — Visor remoto girado 90° a la derecha (rama `tel/visor-postroll-mapa`)
 
 Tras instalar, el usuario vio el REMOTE VIEWFINDER girado. `PREVIEW_ROTATION_DEGREES` pasa de 0 a 90 (sentido

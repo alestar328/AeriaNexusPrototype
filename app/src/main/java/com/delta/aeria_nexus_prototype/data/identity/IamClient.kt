@@ -22,6 +22,8 @@ class IamException(
      * `bwc_id` en una atadura o en su token de Agora. Null = el rechazo es del telefono.
      */
     val dispositivo: String? = null,
+    /** El `detail` del backend tal cual, para ensenarlo sin el «AeriaOne answered...». */
+    val detalle: String? = null,
 ) : Exception(message)
 
 /**
@@ -296,17 +298,34 @@ class IamClient(private val config: UploadConfig) {
         post("iam/bindings/$idEnBackend/end", JSONObject(), esperado = HttpURLConnection.HTTP_OK, token = token)
     }
 
+    /**
+     * `PUT iam/me/bodycam-pin` (transport.md §4.6): el agente fija el PIN con el que entra en
+     * la bodycam sin telefono. No es el PIN del telefono. 400 `weak_pin` si es debil.
+     */
+    fun fijarPinDeBodycam(pin: String): PinDeBodycam {
+        val token = config.token() ?: throw IamException("No session with AeriaOne: unlock the app and try again")
+        val respuesta = post(
+            "iam/me/bodycam-pin",
+            JSONObject().put("pin", pin),
+            esperado = HttpURLConnection.HTTP_OK,
+            token = token,
+            metodo = "PUT",
+        )
+        return PinDeBodycam.desdeJson(respuesta)
+    }
+
     private fun post(
         ruta: String,
         cuerpo: JSONObject,
         esperado: Int,
         token: String? = null,
         tambienVale: Int? = null,
+        metodo: String = "POST",
     ): JSONObject {
         if (!configurado()) throw IamException("No AeriaOne server configured: scan the enrollment QR")
         val conexion = ConexionBackend.abrir(config.apiUrl() + ruta)
         try {
-            conexion.requestMethod = "POST"
+            conexion.requestMethod = metodo
             conexion.connectTimeout = TIMEOUT_MILLIS
             conexion.readTimeout = TIMEOUT_MILLIS
             conexion.doOutput = true
@@ -319,7 +338,8 @@ class IamClient(private val config: UploadConfig) {
             val flujo = if (codigo < 400) conexion.inputStream else conexion.errorStream
             val texto = flujo?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (codigo != esperado && codigo != tambienVale) {
-                throw IamException("AeriaOne answered $codigo: ${motivoDe(texto)}", codigoDeError(texto), dispositivoDe(texto))
+                val motivo = motivoDe(texto)
+                throw IamException("AeriaOne answered $codigo: $motivo", codigoDeError(texto), dispositivoDe(texto), motivo)
             }
             return if (texto.isBlank()) JSONObject() else JSONObject(texto)
         } catch (e: IOException) {
