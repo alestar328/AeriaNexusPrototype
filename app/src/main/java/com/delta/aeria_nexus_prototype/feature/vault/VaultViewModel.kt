@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.vault
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.IncidentRepository
@@ -111,7 +113,7 @@ class VaultViewModel(
             _uiState.update {
                 it.copy(
                     transcripcionAbierta = leida,
-                    mensajeError = if (leida == null) "Could not open this transcript" else null,
+                    mensajeError = if (leida == null) tx(R.string.could_not_open_this_transcript) else null,
                 )
             }
         }
@@ -142,7 +144,7 @@ class VaultViewModel(
                 it.copy(
                     trabajando = false,
                     categorizando = null,
-                    mensajeError = if (destino == null) "Could not categorize this evidence" else null,
+                    mensajeError = if (destino == null) tx(R.string.could_not_categorize_this_evidence) else null,
                 )
             }
         }
@@ -159,13 +161,13 @@ class VaultViewModel(
             val error = withContext(Dispatchers.Default) {
                 if (EvidenceVault.abreConPin) {
                     when (identidad.comprobarPinActual(contrasena, via = "vault_unlock")) {
-                        CambioDePin.OK -> abrir(contrasena, "Could not open the vault")
+                        CambioDePin.OK -> abrir(contrasena, tx(R.string.could_not_open_the_vault))
                         CambioDePin.PIN_ACTUAL_INCORRECTO ->
-                            "Wrong PIN. ${identidad.status.value.attemptsLeft} attempts left."
-                        else -> "Too many attempts."
+                            tx(R.string.wrong_pin_attempts_left, identidad.status.value.attemptsLeft)
+                        else -> tx(R.string.too_many_attempts_2)
                     }
                 } else {
-                    abrir(contrasena, "Wrong password")
+                    abrir(contrasena, tx(R.string.wrong_password))
                 }
             }
             _uiState.update { it.copy(trabajando = false, mensajeError = error) }
@@ -231,12 +233,12 @@ class VaultViewModel(
                 identidad.comprobarPinActual(pin, via = "vault_reset")
             }
             val error = when (comprobacion) {
-                CambioDePin.OK -> if (borrarBoveda(pin)) null else "Could not reset the vault"
+                CambioDePin.OK -> if (borrarBoveda(pin)) null else tx(R.string.could_not_reset_the_vault)
                 CambioDePin.PIN_ACTUAL_INCORRECTO ->
-                    "Wrong PIN. ${identidad.status.value.attemptsLeft} attempts left."
+                    tx(R.string.wrong_pin_attempts_left, identidad.status.value.attemptsLeft)
                 // Con la tanda agotada la sesion ya se ha cerrado y la app vuelve a la
                 // pantalla de bloqueo: este estado apenas llega a verse.
-                else -> "Too many attempts."
+                else -> tx(R.string.too_many_attempts_2)
             }
             _uiState.update {
                 it.copy(

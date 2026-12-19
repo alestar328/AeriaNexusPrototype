@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.enrollment
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -120,10 +122,11 @@ internal fun colorDe(estado: PasoEstado): Color = when (estado) {
     PasoEstado.PENDIENTE -> TextoDeshabilitado
 }
 
+@Composable
 internal fun descripcionDe(estado: PasoEstado): String = when (estado) {
-    PasoEstado.HECHO -> "Done"
-    PasoEstado.AVISO -> "Done with a warning"
-    PasoEstado.FALLIDO -> "Failed"
+    PasoEstado.HECHO -> stringResource(R.string.done_2)
+    PasoEstado.AVISO -> stringResource(R.string.done_with_a_warning)
+    PasoEstado.FALLIDO -> stringResource(R.string.failed)
     else -> ""
 }
 

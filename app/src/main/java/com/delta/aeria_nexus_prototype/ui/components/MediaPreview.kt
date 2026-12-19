@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -104,9 +106,9 @@ fun EvidenceMediaPreview(
 
     val uri = descifrado.uri
     when {
-        !desbloqueada -> SealedRow("EVIDENCE SEALED — UNLOCK VAULT TO VIEW", modifier)
-        !descifrado.intentado -> SealedRow("DECRYPTING…", modifier)
-        uri == null -> SealedRow("NO KEY ON THIS DEVICE — OPEN IN NEXUS", modifier)
+        !desbloqueada -> SealedRow(stringResource(R.string.evidence_sealed_unlock_vault_to_view), modifier)
+        !descifrado.intentado -> SealedRow(stringResource(R.string.decrypting), modifier)
+        uri == null -> SealedRow(stringResource(R.string.no_key_on_this_device_open_in_nexus), modifier)
         type == EvidenceType.AUDIO -> AudioPlayRow(uri, modifier)
         else -> VisualPreview(uri, type, modifier)
     }
@@ -175,7 +177,7 @@ private fun VisualPreview(mediaUri: Uri, type: EvidenceType, modifier: Modifier)
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = if (type == EvidenceType.PHOTO) "Photo evidence" else "Video evidence",
+                contentDescription = if (type == EvidenceType.PHOTO) stringResource(R.string.photo_evidence) else stringResource(R.string.video_evidence),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
@@ -197,7 +199,7 @@ private fun VisualPreview(mediaUri: Uri, type: EvidenceType, modifier: Modifier)
             ) {
                 Icon(
                     Icons.Filled.PlayArrow,
-                    contentDescription = "Play video",
+                    contentDescription = stringResource(R.string.play_video),
                     tint = Color.White,
                     modifier = Modifier.size(28.dp),
                 )
@@ -279,7 +281,7 @@ private fun AudioPlayRow(mediaUri: Uri, modifier: Modifier) {
         ) {
             Icon(
                 imageVector = if (sonando) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = if (sonando) "Pause audio note" else "Play audio note",
+                contentDescription = if (sonando) stringResource(R.string.pause_audio_note) else stringResource(R.string.play_audio_note),
                 tint = NaranjaPendiente,
                 modifier = Modifier.size(24.dp),
             )
@@ -287,7 +289,7 @@ private fun AudioPlayRow(mediaUri: Uri, modifier: Modifier) {
         Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = "AUDIO NOTE",
+                text = stringResource(R.string.audio_note),
                 color = NaranjaPendiente,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -364,13 +366,13 @@ private fun PhotoViewerDialog(mediaUri: Uri, onDismiss: () -> Unit) {
             if (bitmap != null) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
-                    contentDescription = "Photo evidence",
+                    contentDescription = stringResource(R.string.photo_evidence),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit,
                 )
             } else {
                 Text(
-                    text = "Loading…",
+                    text = stringResource(R.string.loading),
                     modifier = Modifier.align(Alignment.Center),
                     color = AzulClaro,
                     fontSize = 12.sp,
@@ -382,7 +384,7 @@ private fun PhotoViewerDialog(mediaUri: Uri, onDismiss: () -> Unit) {
                     .align(Alignment.TopEnd)
                     .padding(12.dp),
             ) {
-                Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.pinchange
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.identity.CambioDePin
@@ -82,16 +84,16 @@ class ChangePinViewModel(
                 ChangePinUiState(paso = PasoCambioPin.NUEVO)
             }
             CambioDePin.PIN_ACTUAL_INCORRECTO -> ChangePinUiState(
-                error = "Wrong PIN. ${identity.status.value.attemptsLeft} attempts left.",
+                error = tx(R.string.wrong_pin_attempts_left, identity.status.value.attemptsLeft),
             )
             // Con la tanda agotada la sesion ya se ha cerrado y la app vuelve a la
             // pantalla de bloqueo: este estado apenas llega a verse.
-            else -> ChangePinUiState(error = "Too many attempts.")
+            else -> ChangePinUiState(error = tx(R.string.too_many_attempts_2))
         }
 
         PasoCambioPin.NUEVO -> {
-            val motivo = PoliticaPin.motivoDeRechazo(escrito)
-                ?: "Choose a PIN different from the current one.".takeIf { escrito == pinActual }
+            val motivo = PoliticaPin.motivoDeRechazo(escrito)?.let { tx(it) }
+                ?: tx(R.string.choose_a_pin_different_from_the_current).takeIf { escrito == pinActual }
             if (motivo != null) {
                 ChangePinUiState(paso = PasoCambioPin.NUEVO, error = motivo)
             } else {
@@ -105,10 +107,10 @@ class ChangePinViewModel(
             val actual = pinActual
             pinNuevo = null
             when {
-                nuevo == null || actual == null -> ChangePinUiState(error = "Start again.")
+                nuevo == null || actual == null -> ChangePinUiState(error = tx(R.string.start_again))
                 escrito != nuevo -> ChangePinUiState(
                     paso = PasoCambioPin.NUEVO,
-                    error = "PINs did not match. Choose the new PIN again.",
+                    error = tx(R.string.pins_did_not_match_choose_the_new_pin_ag),
                 )
                 else -> when (identity.cambiarPin(actual, nuevo)) {
                     CambioDePin.OK -> {
@@ -116,9 +118,9 @@ class ChangePinViewModel(
                         ChangePinUiState(paso = PasoCambioPin.HECHO)
                     }
                     CambioDePin.NO_GUARDADO -> ChangePinUiState(
-                        error = "Could not store the new PIN. Your current PIN still works.",
+                        error = tx(R.string.could_not_store_the_new_pin_your_current),
                     )
-                    else -> ChangePinUiState(error = "Start again.")
+                    else -> ChangePinUiState(error = tx(R.string.start_again))
                 }
             }
         }

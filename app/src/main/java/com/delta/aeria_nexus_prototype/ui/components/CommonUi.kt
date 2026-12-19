@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

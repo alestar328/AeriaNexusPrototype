@@ -1,5 +1,6 @@
 package com.delta.aeria_nexus_prototype.data
 
+import com.delta.aeria_nexus_prototype.ui.textos.Textos
 import android.content.Context
 import com.delta.aeria_nexus_prototype.data.audit.AuditoriaLocal
 import com.delta.aeria_nexus_prototype.data.audit.ContextoDeAuditoria
@@ -135,6 +136,7 @@ object AppContainer {
 
     fun init(context: Context) {
         val appContext = context.applicationContext
+        Textos.iniciar(appContext)
         auditoria = AuditoriaLocal(appContext)
         // Antes que cualquier repositorio de identidad: dice que generacion de cada clave vale.
         ClaveEnKeystore.iniciar(appContext)

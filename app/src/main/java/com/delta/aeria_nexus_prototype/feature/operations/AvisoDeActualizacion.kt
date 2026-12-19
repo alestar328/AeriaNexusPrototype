@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.operations
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,17 +49,17 @@ fun AvisoDeActualizacion(actualizaciones: ActualizacionesRepository, modifier: M
             .padding(12.dp),
     ) {
         Text(
-            text = "App update ${version.versionName}" + if (version.obligatoria) " · REQUIRED" else "",
+            text = stringResource(R.string.app_update, version.versionName) + if (version.obligatoria) stringResource(R.string.required) else "",
             color = TextoPrincipal,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
         val detalle = when (val e = estado) {
-            is EstadoDeActualizacion.Descargando -> "Downloading… ${e.porcentaje} %"
-            EstadoDeActualizacion.Instalando -> "Confirm the installation on the Android screen."
-            EstadoDeActualizacion.FaltaPermiso -> "Allow \"Install unknown apps\" for AeriaNexus, then come back."
-            is EstadoDeActualizacion.Fallida -> "Not installed (${e.detalle}). It will be offered again."
-            else -> version.notas.ifBlank { "The app restarts after installing." }
+            is EstadoDeActualizacion.Descargando -> stringResource(R.string.downloading, e.porcentaje)
+            EstadoDeActualizacion.Instalando -> stringResource(R.string.confirm_the_installation_on_the_android)
+            EstadoDeActualizacion.FaltaPermiso -> stringResource(R.string.allow_install_unknown_apps_for_aerianexu)
+            is EstadoDeActualizacion.Fallida -> stringResource(R.string.not_installed_it_will_be_offered_again, e.detalle)
+            else -> version.notas.ifBlank { stringResource(R.string.the_app_restarts_after_installing) }
         }
         Text(
             text = detalle,
@@ -67,14 +69,14 @@ fun AvisoDeActualizacion(actualizaciones: ActualizacionesRepository, modifier: M
         Row {
             when (estado) {
                 EstadoDeActualizacion.FaltaPermiso ->
-                    Boton("OPEN SETTINGS") { context.startActivity(actualizaciones.intentDelPermiso()) }
+                    Boton(stringResource(R.string.open_settings)) { context.startActivity(actualizaciones.intentDelPermiso()) }
                 EstadoDeActualizacion.Disponible, is EstadoDeActualizacion.Fallida ->
-                    Boton("INSTALL", onClick = actualizaciones::instalar)
+                    Boton(stringResource(R.string.install), onClick = actualizaciones::instalar)
                 else -> Unit
             }
             Spacer(Modifier.weight(1f))
             if (!version.obligatoria && estado !is EstadoDeActualizacion.Descargando && estado != EstadoDeActualizacion.Instalando) {
-                Boton("LATER", color = TextoSecundario, onClick = actualizaciones::aplazar)
+                Boton(stringResource(R.string.later), color = TextoSecundario, onClick = actualizaciones::aplazar)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.profile
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,16 +35,16 @@ import com.delta.aeria_nexus_prototype.ui.theme.TextoSecundario
 @Composable
 fun SelectorTonoSos(tono: TonoSos, onCambiar: (TonoSos) -> Unit) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("SOS confirmation tone", color = TextoPrincipal, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.sos_confirmation_tone), color = TextoPrincipal, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            text = "Plays on this phone and on the bodycam when your SOS goes out.",
+            text = stringResource(R.string.plays_on_this_phone_and_on_the_bodycam_w),
             color = TextoSecundario,
             fontSize = 13.sp,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OpcionTono("OFF", tono == TonoSos.OFF, { onCambiar(TonoSos.OFF) }, Modifier.weight(1f))
-            OpcionTono("DISCREET", tono == TonoSos.LOW, { onCambiar(TonoSos.LOW) }, Modifier.weight(1f))
-            OpcionTono("LOUD", tono == TonoSos.HIGH, { onCambiar(TonoSos.HIGH) }, Modifier.weight(1f))
+            OpcionTono(stringResource(R.string.off), tono == TonoSos.OFF, { onCambiar(TonoSos.OFF) }, Modifier.weight(1f))
+            OpcionTono(stringResource(R.string.discreet), tono == TonoSos.LOW, { onCambiar(TonoSos.LOW) }, Modifier.weight(1f))
+            OpcionTono(stringResource(R.string.loud), tono == TonoSos.HIGH, { onCambiar(TonoSos.HIGH) }, Modifier.weight(1f))
         }
     }
 }

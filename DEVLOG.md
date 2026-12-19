@@ -6,6 +6,26 @@ Este archivo es la fuente de verdad para retomar el desarrollo en cualquier sesi
 
 ---
 
+## 2026-12-19 — La app sigue el idioma del aparato (rama `develop`)
+
+El usuario pidió que el móvil y la W1 usen el idioma del aparato. Ninguna de las dos forzaba idioma; salían en
+inglés porque los textos estaban escritos en el código. Plan común con la W1 (bodycamserver-c5, hecho allí en su
+develop): inglés por defecto en `values/` y español en `values-es/`; nada de setApplicationLocales ni localeFilters.
+- **Pantallas:** unos 560 textos de Compose pasan a `stringResource`, sacados con un lector de cadenas Kotlin que
+  junta las concatenaciones y pasa las plantillas `$x` a `%1$s`. Las funciones auxiliares que devolvían texto pasan a
+  `@Composable`, y `MainTab` lleva `@StringRes`. Los testigos usan `plurals`.
+- **ViewModels y notificaciones:** `ui/textos/Textos.kt` con `tx(R.string.x, args)` sobre el contexto de la app.
+  `PoliticaPin` devuelve `@StringRes`. El título del PTT, que estaba en español, pasa a inglés por defecto.
+- **Enums:** `label` se queda en inglés porque viaja a Nexus (manifiesto, subida). Lo que se ve en pantalla sale de
+  `ui/textos/EtiquetasEnPantalla.kt` (`IncidentStatus.texto()` y el resto).
+- **Fechas visibles** con el Locale del aparato (bóveda, mapa, PIN de bodycam). Las de protocolo y ficheros no cambian.
+- **Textos con espacios al principio o al final** van entre comillas en el XML. `app_name` es `translatable="false"`.
+- **Se quedan en inglés, a propósito:** los registros (cronología del incidente, etiquetas de la evidencia,
+  auditoría), los códigos de protocolo y los mensajes de la capa de datos (errores de IAM, BodycamRepository y
+  TrustState), que siguen pendientes.
+- 206 tests OK. lintDebug sin avisos de traducción; sus 2 errores (local.properties y la cámara en ChromeOS) vienen
+  de antes. Sin commitear ni instalar.
+
 ## 2026-12-09 (2) — PIN de bodycam desde el móvil (rama `develop`, antes `tel/pin-bodycam`)
 
 Encargo de Nexus (transport.md §4.6, CHANGELOG 17). Es el PIN de 6 dígitos con el que el agente entra en la W1 sin

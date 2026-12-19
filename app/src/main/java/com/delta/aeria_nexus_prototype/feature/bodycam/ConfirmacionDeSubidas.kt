@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import com.delta.aeria_nexus_prototype.data.AccionDeSubida
 import com.delta.aeria_nexus_prototype.data.ListaDeSubidas
 import com.delta.aeria_nexus_prototype.data.OrdenDeSubida

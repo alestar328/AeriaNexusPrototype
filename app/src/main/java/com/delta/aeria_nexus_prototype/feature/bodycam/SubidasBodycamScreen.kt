@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -93,10 +95,10 @@ fun SubidasBodycamScreen(
 
         val lista = uiState.lista
         when {
-            !uiState.conectada -> Aviso("Bodycam not connected. Connect it to see its uploads.")
-            lista == null && uiState.cargando -> Aviso("Asking the camera…")
-            lista == null -> Aviso("The camera has not sent its list yet. Tap REFRESH to ask again.")
-            lista.subidas.isEmpty() -> Aviso("No evidence on this camera.")
+            !uiState.conectada -> Aviso(stringResource(R.string.bodycam_not_connected_connect_it_to_see))
+            lista == null && uiState.cargando -> Aviso(stringResource(R.string.asking_the_camera))
+            lista == null -> Aviso(stringResource(R.string.the_camera_has_not_sent_its_list_yet_tap))
+            lista.subidas.isEmpty() -> Aviso(stringResource(R.string.no_evidence_on_this_camera))
             else -> FilasDeSubidas(
                 lista = lista,
                 onAccion = { incidente, accion -> viewModel.pedirConfirmacion(lista, incidente, accion) },
@@ -122,21 +124,19 @@ private fun FilasDeSubidas(lista: ListaDeSubidas, onAccion: (String, AccionDeSub
 private fun DialogoDeConfirmacion(orden: OrdenDeSubida, onConfirmar: () -> Unit, onCerrar: () -> Unit) {
     val esCancelar = orden.accion == AccionDeSubida.CANCELAR
     val explicacion = if (esCancelar) {
-        "It stops uploading and leaves the retry queue.\n\n" +
-            "The video stays on the camera. You can queue it again later " +
-            "and it will resume where it left off."
+        stringResource(R.string.it_stops_uploading_and_leaves_the_retry)
     } else {
         // No se dice que no se haya enviado nada: con una unidad antigua, o tras
         // cancelar, la transcripcion puede haberse subido ya.
-        "The camera will upload the video and its transcript when they are ready."
+        stringResource(R.string.the_camera_will_upload_the_video_and_its)
     }
     AlertDialog(
         onDismissRequest = onCerrar,
         containerColor = Superficie,
-        title = { Text(if (esCancelar) "Cancel upload?" else "Queue again?", color = Color.White) },
+        title = { Text(if (esCancelar) stringResource(R.string.cancel_upload_2) else stringResource(R.string.queue_again_2), color = Color.White) },
         text = {
             Text(
-                "Camera: ${orden.camara}\nIncident: ${orden.incidente}\n\n$explicacion",
+                stringResource(R.string.camera_incident, orden.camara, orden.incidente, explicacion),
                 color = TextoSecundario,
                 fontSize = 14.sp,
             )
@@ -144,7 +144,7 @@ private fun DialogoDeConfirmacion(orden: OrdenDeSubida, onConfirmar: () -> Unit,
         confirmButton = {
             TextButton(onClick = onConfirmar) {
                 Text(
-                    text = if (esCancelar) "CANCEL UPLOAD" else "QUEUE AGAIN",
+                    text = if (esCancelar) stringResource(R.string.cancel_upload) else stringResource(R.string.queue_again),
                     color = if (esCancelar) RojoCritico else AzulClaro,
                     fontWeight = FontWeight.Bold,
                 )
@@ -152,7 +152,7 @@ private fun DialogoDeConfirmacion(orden: OrdenDeSubida, onConfirmar: () -> Unit,
         },
         dismissButton = {
             TextButton(onClick = onCerrar) {
-                Text(if (esCancelar) "KEEP UPLOADING" else "NOT NOW", color = TextoSecundario)
+                Text(if (esCancelar) stringResource(R.string.keep_uploading) else stringResource(R.string.not_now), color = TextoSecundario)
             }
         },
     )
@@ -171,21 +171,21 @@ private fun Cabecera(onBack: () -> Unit, cargando: Boolean, onRefrescar: () -> U
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.volver),
                 tint = Color.White,
             )
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "UPLOADS",
+                text = stringResource(R.string.uploads),
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
             )
             Text(
-                text = "Evidence waiting to reach Nexus",
+                text = stringResource(R.string.evidence_waiting_to_reach_nexus),
                 color = TextoTerciario,
                 fontSize = 12.sp,
             )
@@ -194,7 +194,7 @@ private fun Cabecera(onBack: () -> Unit, cargando: Boolean, onRefrescar: () -> U
             CircularProgressIndicator(modifier = Modifier.size(20.dp), color = AzulClaro)
         } else {
             TextButton(onClick = onRefrescar) {
-                Text("REFRESH", color = AzulClaro, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.refresh), color = AzulClaro, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -222,10 +222,10 @@ private fun FilaDeSubida(
     // haria pensar que la evidencia se perdio cuando sigue en la camara.
     val progreso = subida.progreso
     val (color, etiqueta) = when {
-        subida.entregada -> VerdeOk to "DELIVERED"
-        subida.cancelada -> AmarilloAviso to "CANCELLED"
+        subida.entregada -> VerdeOk to stringResource(R.string.delivered)
+        subida.cancelada -> AmarilloAviso to stringResource(R.string.cancelled)
         progreso != null -> colorYEtiqueta(progreso)
-        else -> AzulClaro to "PENDING"
+        else -> AzulClaro to stringResource(R.string.pending)
     }
 
     CardSurface(modifier = Modifier.fillMaxWidth()) {
@@ -254,10 +254,10 @@ private fun FilaDeSubida(
                 // Lo entregado no ofrece nada: ya esta en Nexus y no hay vuelta atras.
                 subida.entregada -> Unit
                 subida.cancelada -> TextButton(onClick = onReanudar) {
-                    Text("QUEUE AGAIN", color = AzulClaro, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.queue_again), color = AzulClaro, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
                 else -> TextButton(onClick = onCancelar) {
-                    Text("CANCEL", color = RojoCritico, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.cancel), color = RojoCritico, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -265,15 +265,16 @@ private fun FilaDeSubida(
 }
 
 // El color nunca va solo: la etiqueta dice el estado con palabras.
+@Composable
 private fun colorYEtiqueta(progreso: ProgresoDeSubida): Pair<Color, String> = when (progreso.estado) {
-    LineasDeSubida.SUBIENDO -> AzulClaro to "UPLOADING ${progreso.porcentaje}%"
-    LineasDeSubida.REINTENTANDO -> AmarilloAviso to "RETRYING"
-    LineasDeSubida.EN_PAUSA -> AmarilloAviso to "PAUSED"
-    LineasDeSubida.RECHAZADA -> RojoCritico to "REJECTED"
-    LineasDeSubida.FALLIDA -> RojoCritico to "NOT UPLOADED"
-    LineasDeSubida.PREPARANDO -> AzulClaro to "PREPARING ON CAMERA"
-    LineasDeSubida.ESPERANDO_CARGA -> AmarilloAviso to "WAITING FOR CHARGE"
-    else -> AzulClaro to "PENDING"
+    LineasDeSubida.SUBIENDO -> AzulClaro to stringResource(R.string.uploading, progreso.porcentaje)
+    LineasDeSubida.REINTENTANDO -> AmarilloAviso to stringResource(R.string.retrying)
+    LineasDeSubida.EN_PAUSA -> AmarilloAviso to stringResource(R.string.paused)
+    LineasDeSubida.RECHAZADA -> RojoCritico to stringResource(R.string.rejected)
+    LineasDeSubida.FALLIDA -> RojoCritico to stringResource(R.string.not_uploaded)
+    LineasDeSubida.PREPARANDO -> AzulClaro to stringResource(R.string.preparing_on_camera)
+    LineasDeSubida.ESPERANDO_CARGA -> AmarilloAviso to stringResource(R.string.waiting_for_charge)
+    else -> AzulClaro to stringResource(R.string.pending)
 }
 
 @Composable
@@ -288,7 +289,7 @@ private fun DetalleDeProgreso(progreso: ProgresoDeSubida, color: Color) {
     }
     val motivo = LineasDeSubida.textoDelMotivo(progreso.estado, progreso.motivo)
     val detalle = when (progreso.estado) {
-        LineasDeSubida.FALLIDA, LineasDeSubida.RECHAZADA -> "$motivo. The video stays on the camera.".trimStart('.', ' ')
+        LineasDeSubida.FALLIDA, LineasDeSubida.RECHAZADA -> stringResource(R.string.the_video_stays_on_the_camera, motivo).trimStart('.', ' ')
         else -> motivo
     }
     if (detalle.isNotEmpty()) {

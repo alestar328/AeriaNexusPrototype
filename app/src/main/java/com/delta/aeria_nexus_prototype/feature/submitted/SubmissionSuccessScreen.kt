@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.submitted
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,8 +55,8 @@ fun SubmissionSuccessScreen(
 ) {
     // Valores de respaldo cuando el incidente no existe, igual que la web.
     val caseNumber = incident?.caseNumber ?: "45821-2026"
-    val type = incident?.type ?: "Incident"
-    val officerName = incident?.officer?.name ?: "Officer"
+    val type = incident?.type ?: stringResource(R.string.incident)
+    val officerName = incident?.officer?.name ?: stringResource(R.string.officer_2)
     val date = incident?.date ?: "04/04/2026"
 
     Column(
@@ -85,14 +87,14 @@ fun SubmissionSuccessScreen(
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = "Report Submitted",
+                    text = stringResource(R.string.report_submitted),
                     color = Color.White,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "The report has been successfully transmitted to the Records Management System (RMS).",
+                    text = stringResource(R.string.the_report_has_been_successfully_transmi),
                     color = TextoSecundario,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
@@ -106,13 +108,13 @@ fun SubmissionSuccessScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    CaseInfoRow("Case Number", caseNumber, mono = true)
-                    CaseInfoRow("Incident Type", type)
-                    CaseInfoRow("Reporting Officer", officerName)
-                    CaseInfoRow("Date", date)
+                    CaseInfoRow(stringResource(R.string.case_number), caseNumber, mono = true)
+                    CaseInfoRow(stringResource(R.string.incident_type), type)
+                    CaseInfoRow(stringResource(R.string.reporting_officer), officerName)
+                    CaseInfoRow(stringResource(R.string.date), date)
                     HorizontalDivider(color = BordeMuySutil)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        InfoRowLabel("RMS Status")
+                        InfoRowLabel(stringResource(R.string.rms_status))
                         Spacer(Modifier.weight(1f))
                         Box(
                             Modifier
@@ -121,7 +123,7 @@ fun SubmissionSuccessScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Received & Processed",
+                            text = stringResource(R.string.received_processed),
                             color = VerdeOk,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -139,7 +141,7 @@ fun SubmissionSuccessScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Transmitted on $date at 21:35 hrs",
+                        text = stringResource(R.string.transmitted_on_at_21_35_hrs, date),
                         color = TextoTerciario,
                         fontSize = 12.sp,
                     )
@@ -163,7 +165,7 @@ fun SubmissionSuccessScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("View in RMS", color = TextoPrincipal, fontSize = 13.sp)
+                        Text(stringResource(R.string.view_in_rms), color = TextoPrincipal, fontSize = 13.sp)
                     }
                     Button(
                         onClick = onBackToList,
@@ -177,7 +179,7 @@ fun SubmissionSuccessScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Back to List", fontSize = 13.sp)
+                        Text(stringResource(R.string.back_to_list), fontSize = 13.sp)
                     }
                 }
             }
@@ -188,9 +190,9 @@ fun SubmissionSuccessScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
         ) {
-            FooterNote(Icons.Filled.Shield, "Digitally sealed record")
+            FooterNote(Icons.Filled.Shield, stringResource(R.string.digitally_sealed_record))
             Spacer(Modifier.width(20.dp))
-            FooterNote(Icons.Filled.Description, "Linked evidence preserved")
+            FooterNote(Icons.Filled.Description, stringResource(R.string.linked_evidence_preserved))
         }
     }
 

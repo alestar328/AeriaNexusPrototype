@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.feature.draftreport
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -137,9 +140,9 @@ fun DraftReportScreen(
             ReportInfoHeader(incident)
 
             Column {
-                SectionLabel("Incident Narrative", Modifier.padding(bottom = 4.dp))
+                SectionLabel(stringResource(R.string.incident_narrative), Modifier.padding(bottom = 4.dp))
                 Text(
-                    text = "Tap a paragraph to see linked evidence",
+                    text = stringResource(R.string.tap_a_paragraph_to_see_linked_evidence),
                     color = TextoTerciario,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(bottom = 12.dp),
@@ -160,7 +163,7 @@ fun DraftReportScreen(
 
             if (incident.suspects.isNotEmpty()) {
                 Column {
-                    SectionLabel("Persons Involved", Modifier.padding(bottom = 8.dp))
+                    SectionLabel(stringResource(R.string.persons_involved), Modifier.padding(bottom = 8.dp))
                     incident.suspects.forEach { sospechoso -> SuspectCard(sospechoso) }
                 }
             }
@@ -187,7 +190,7 @@ private fun InformeNoDisponible(
 ) {
     Column(Modifier.fillMaxSize()) {
         IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextoPrincipal)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextoPrincipal)
         }
         Column(
             modifier = Modifier
@@ -212,47 +215,49 @@ private fun InformeNoDisponible(
                     modifier = Modifier.heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
                 ) {
-                    Text(if (sePuedeGenerar) "Generate draft" else "Check again")
+                    Text(if (sePuedeGenerar) stringResource(R.string.generate_draft) else stringResource(R.string.check_again_2))
                 }
             }
         }
     }
 }
 
+@Composable
 private fun mensajeSinBorrador(uiState: DraftReportUiState): String {
     val rechazo = uiState.respuesta?.let { mensajeDe(it) }
     val seHaParado = uiState.estado == EstadoDelInforme.ANALIZANDO && !uiState.isLoading
     return when {
         rechazo != null -> rechazo
-        seHaParado -> "The analysis seems to have stopped. You can start it again."
+        seHaParado -> stringResource(R.string.the_analysis_seems_to_have_stopped_you_c)
         else -> mensajeDe(uiState.estado)
     }
 }
 
 /** Por que no se pudo actualizar el borrador que se esta viendo, si es el caso. */
+@Composable
 private fun avisoSobreElBorrador(uiState: DraftReportUiState): String? {
     val noEsElNuevo = uiState.estado != EstadoDelInforme.LISTO
     return uiState.respuesta?.let { mensajeDe(it) }
-        ?: if (noEsElNuevo) "This is the previous draft. ${mensajeDe(uiState.estado)}" else null
+        ?: if (noEsElNuevo) stringResource(R.string.this_is_the_previous_draft, mensajeDe(uiState.estado)) else null
 }
 
+@Composable
 private fun mensajeDe(estado: EstadoDelInforme?): String = when (estado) {
-    null, EstadoDelInforme.LISTO -> "Requesting the report from AeriaOne…"
+    null, EstadoDelInforme.LISTO -> stringResource(R.string.requesting_the_report_from_aeriaone)
     EstadoDelInforme.ANALIZANDO ->
-        "AeriaOne is analyzing the evidence. This can take several minutes; the draft will appear here."
+        stringResource(R.string.aeriaone_is_analyzing_the_evidence_this)
     EstadoDelInforme.SIN_EMPEZAR ->
-        "The analysis has not started yet. Check that the evidence has finished uploading."
+        stringResource(R.string.the_analysis_has_not_started_yet_check_t)
     EstadoDelInforme.SIN_NARRATIVA ->
-        "The analysis finished, but it found nothing to write a draft from."
+        stringResource(R.string.the_analysis_finished_but_it_found_nothi)
     EstadoDelInforme.ANALISIS_FALLIDO ->
-        "AeriaOne could not analyze this incident. If it fails again, contact your supervisor."
+        stringResource(R.string.aeriaone_could_not_analyze_this_incident)
     EstadoDelInforme.NO_SUBIDO ->
-        "AeriaOne has no evidence for this incident yet. Check that the upload has finished."
+        stringResource(R.string.aeriaone_has_no_evidence_for_this_incide)
     EstadoDelInforme.SIN_SESION ->
-        "No AeriaOne session with access to this report. Connect to the network, unlock the app again and retry."
+        stringResource(R.string.no_aeriaone_session_with_access_to_this)
     EstadoDelInforme.ERROR ->
-        "The report could not be retrieved from AeriaOne. Check the connection. " +
-            "If it keeps failing, contact your supervisor."
+        stringResource(R.string.the_report_could_not_be_retrieved_from_a)
 }
 
 @Composable
@@ -271,7 +276,7 @@ private fun ReportHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextoPrincipal)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextoPrincipal)
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -281,7 +286,7 @@ private fun ReportHeader(
                 fontFamily = FontFamily.Monospace,
             )
             Text(
-                text = "AI-Generated Report",
+                text = stringResource(R.string.ai_generated_report),
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -290,7 +295,7 @@ private fun ReportHeader(
         IconButton(onClick = onToggleEdit) {
             Icon(
                 Icons.Filled.Edit,
-                contentDescription = if (isEditing) "Stop editing" else "Edit report",
+                contentDescription = if (isEditing) stringResource(R.string.stop_editing) else stringResource(R.string.edit_report),
                 tint = if (isEditing) AzulPrimario else TextoSecundario,
                 modifier = Modifier.size(18.dp),
             )
@@ -302,7 +307,7 @@ private fun ReportHeader(
         ) {
             Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Approve", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.approve), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -318,7 +323,7 @@ private fun ConfidenceLegend(narrative: List<NarrativeSegment>) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            text = "AI CONFIDENCE:",
+            text = stringResource(R.string.ai_confidence),
             color = TextoTerciario,
             fontSize = 10.sp,
             letterSpacing = 1.5.sp,
@@ -337,9 +342,9 @@ private fun ConfidenceLegend(narrative: List<NarrativeSegment>) {
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = when (nivel) {
-                        ConfidenceLevel.HIGH -> "High"
-                        ConfidenceLevel.MEDIUM -> "Med"
-                        ConfidenceLevel.LOW -> "Low"
+                        ConfidenceLevel.HIGH -> stringResource(R.string.high)
+                        ConfidenceLevel.MEDIUM -> stringResource(R.string.med)
+                        ConfidenceLevel.LOW -> stringResource(R.string.low)
                     },
                     color = confidenceColor(nivel),
                     fontSize = 12.sp,
@@ -362,18 +367,18 @@ private fun ReportInfoHeader(incident: ReportIncident) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "POLICE REPORT — AI DRAFT",
+                    text = stringResource(R.string.police_report_ai_draft),
                     color = AzulPrimario,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 2.sp,
                 )
             }
-            LabeledValue("Case Number", incident.caseNumber, mono = true)
-            LabeledValue("Incident Type", incident.type)
-            LabeledValue("Date & Time", "${incident.date} · ${incident.startTime}")
-            LabeledValue("Reporting Officer", "${incident.officer.name} · ${incident.officer.badge}")
-            LabeledValue("Location", incident.location)
+            LabeledValue(stringResource(R.string.case_number), incident.caseNumber, mono = true)
+            LabeledValue(stringResource(R.string.incident_type), incident.type)
+            LabeledValue(stringResource(R.string.date_time), "${incident.date} · ${incident.startTime}")
+            LabeledValue(stringResource(R.string.reporting_officer), "${incident.officer.name} · ${incident.officer.badge}")
+            LabeledValue(stringResource(R.string.location), incident.location)
         }
     }
 }
@@ -453,7 +458,7 @@ private fun SuspectCard(suspect: Suspect) {
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "DOB: ${suspect.dob}   ${suspect.gender}   ${suspect.height} · ${suspect.weight}",
+                text = stringResource(R.string.dob, suspect.dob, suspect.gender, suspect.height, suspect.weight),
                 modifier = Modifier.padding(vertical = 6.dp),
                 color = TextoSecundario,
                 fontSize = 12.sp,
@@ -480,7 +485,7 @@ private fun SuspectCard(suspect: Suspect) {
 private fun LinkedEvidenceSheet(segment: NarrativeSegment, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Superficie) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            SectionLabel("Linked Evidence")
+            SectionLabel(stringResource(R.string.linked_evidence))
             Spacer(Modifier.height(12.dp))
 
             // Nivel de confianza del parrafo, con icono ademas de color.
@@ -501,7 +506,7 @@ private fun LinkedEvidenceSheet(segment: NarrativeSegment, onDismiss: () -> Unit
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = segment.confidence.label,
+                    text = segment.confidence.texto(),
                     color = color,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
@@ -523,7 +528,7 @@ private fun LinkedEvidenceSheet(segment: NarrativeSegment, onDismiss: () -> Unit
                             )
                             Icon(
                                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "to",
+                                contentDescription = stringResource(R.string.to),
                                 tint = TextoSecundario,
                                 modifier = Modifier.size(14.dp),
                             )
@@ -536,7 +541,7 @@ private fun LinkedEvidenceSheet(segment: NarrativeSegment, onDismiss: () -> Unit
                         }
                         HorizontalDivider(color = BordeSutil)
                         Text(
-                            text = "LINKED TRANSCRIPT",
+                            text = stringResource(R.string.linked_transcript),
                             color = TextoTerciario,
                             fontSize = 10.sp,
                             letterSpacing = 1.sp,
@@ -552,7 +557,7 @@ private fun LinkedEvidenceSheet(segment: NarrativeSegment, onDismiss: () -> Unit
                 }
             } else {
                 Text(
-                    text = "No linked evidence. Manual review recommended.",
+                    text = stringResource(R.string.no_linked_evidence_manual_review_recomme),
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(RojoSuave.copy(alpha = 0.05f), RoundedCornerShape(8.dp))

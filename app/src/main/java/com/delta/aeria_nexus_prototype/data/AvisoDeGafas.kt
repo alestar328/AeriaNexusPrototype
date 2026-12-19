@@ -1,5 +1,6 @@
 package com.delta.aeria_nexus_prototype.data
 
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -40,17 +41,17 @@ class AvisoDeGafas(private val context: Context) {
         // evidencia sin recoger.
         crearCanal(
             id = CANAL,
-            nombre = "FalconOne video",
+            nombre = tx(R.string.falconone_video),
             importancia = NotificationManager.IMPORTANCE_HIGH,
         )
 
         val texto = if (cuantos == 1) {
-            "1 video on the FalconOne still to retrieve. Downloads over its Wi-Fi."
+            tx(R.string.t_1_video_on_the_falconone_still_to_retrie)
         } else {
-            "$cuantos videos on the FalconOne still to retrieve. Download over its Wi-Fi."
+            tx(R.string.videos_on_the_falconone_still_to_retriev, cuantos)
         }
         val aviso = Notification.Builder(context, CANAL)
-            .setContentTitle("FalconOne video pending")
+            .setContentTitle(tx(R.string.falconone_video_pending))
             .setContentText(texto)
             .setStyle(Notification.BigTextStyle().bigText(texto))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -84,14 +85,13 @@ class AvisoDeGafas(private val context: Context) {
         // grabando. Desde Android O eso lo manda el CANAL, no la notificacion.
         crearCanal(
             id = CANAL_SIN_GAFAS,
-            nombre = "SOS without FalconOne",
+            nombre = tx(R.string.sos_without_falconone),
             importancia = NotificationManager.IMPORTANCE_HIGH,
             vibra = true,
         )
-        val texto = "The SOS is running but the FalconOne is NOT recording. " +
-            "Check that it is switched on and linked."
+        val texto = tx(R.string.the_sos_is_running_but_the_falconone_is)
         val aviso = Notification.Builder(context, CANAL_SIN_GAFAS)
-            .setContentTitle("SOS without FalconOne")
+            .setContentTitle(tx(R.string.sos_without_falconone))
             .setContentText(texto)
             .setStyle(Notification.BigTextStyle().bigText(texto))
             .setSmallIcon(R.drawable.ic_launcher_foreground)

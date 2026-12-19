@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.vault
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,7 +50,7 @@ fun TranscriptDialog(transcripcion: TranscripcionJson.Leida, onDismiss: () -> Un
                 Cabecera(transcripcion)
                 Cuerpo(transcripcion, Modifier.weight(1f, fill = false))
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
-                    Text("CLOSE", color = AzulClaro, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.close_2), color = AzulClaro, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -62,7 +64,7 @@ private fun Cabecera(transcripcion: TranscripcionJson.Leida) {
             EtiquetaDeOrigen(transcripcion.grabadaPor)
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "TRANSCRIPT",
+                text = stringResource(R.string.transcript),
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Black,
@@ -87,7 +89,7 @@ private fun EtiquetaDeOrigen(grabadaPor: String) {
     val (texto, color) = when (grabadaPor) {
         "bodycam" -> "BODYCAM" to AmarilloAviso
         "falconone" -> "FALCONONE" to VerdeOk
-        else -> "PHONE" to AzulClaro
+        else -> stringResource(R.string.phone) to AzulClaro
     }
     Text(
         text = texto,
@@ -104,12 +106,12 @@ private fun EtiquetaDeOrigen(grabadaPor: String) {
 private fun Cuerpo(transcripcion: TranscripcionJson.Leida, modifier: Modifier) {
     when {
         transcripcion.estado == TranscripcionJson.Estado.FAILED.valor -> Text(
-            text = "Transcription failed: ${transcripcion.error ?: "unknown reason"}",
+            text = stringResource(R.string.transcription_failed, transcripcion.error ?: "unknown reason"),
             color = RojoSuave,
             fontSize = 14.sp,
         )
         transcripcion.segmentos.isEmpty() -> Text(
-            text = "No speech detected in this recording.",
+            text = stringResource(R.string.no_speech_detected_in_this_recording),
             color = TextoSecundario,
             fontSize = 14.sp,
         )

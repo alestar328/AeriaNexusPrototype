@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.map
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -174,7 +176,7 @@ fun MapScreen(
         // Sin token, Mapbox lanza una excepcion al crear el mapa y cierra la app entera.
         if (BuildConfig.MAPBOX_ACCESS_TOKEN.isBlank()) {
             Text(
-                text = "Map unavailable: MAPBOX_ACCESS_TOKEN is missing from local.properties.",
+                text = stringResource(R.string.map_unavailable_mapbox_access_token_is_m),
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 color = TextoSecundario,
                 textAlign = TextAlign.Center,
@@ -391,14 +393,14 @@ private fun PermissionRequestCard(modifier: Modifier = Modifier, onRequest: () -
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Location permission required",
+                text = stringResource(R.string.location_permission_required),
                 color = TextoPrincipal,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "The tactical map shares your position with your unit.",
+                text = stringResource(R.string.the_tactical_map_shares_your_position_wi),
                 color = TextoSecundario,
                 fontSize = 13.sp,
             )
@@ -407,7 +409,7 @@ private fun PermissionRequestCard(modifier: Modifier = Modifier, onRequest: () -
                 onClick = onRequest,
                 colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
             ) {
-                Text("Grant permission")
+                Text(stringResource(R.string.grant_permission))
             }
         }
     }
@@ -428,7 +430,7 @@ private fun RecenterButton(
     ) {
         Icon(
             Icons.Filled.MyLocation,
-            contentDescription = "Center on my location",
+            contentDescription = stringResource(R.string.center_on_my_location),
             tint = if (enabled) TextoPrincipal else TextoTerciario,
             modifier = Modifier.size(22.dp),
         )
@@ -452,7 +454,7 @@ private fun SosHistoryButton(total: Int, onClick: () -> Unit) {
         ) {
             Icon(
                 Icons.Filled.Warning,
-                contentDescription = "SOS history, $total recorded",
+                contentDescription = stringResource(R.string.sos_history_recorded, total),
                 tint = RojoCritico,
                 modifier = Modifier.size(22.dp),
             )
@@ -533,7 +535,7 @@ private fun RemoteAgentMarkerView(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                BotonCerrar(descripcion = "Remove last known position", onClick = onDismissStale)
+                BotonCerrar(descripcion = stringResource(R.string.remove_last_known_position), onClick = onDismissStale)
             }
         }
     }
@@ -569,13 +571,13 @@ private fun SosBanner(
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "SOS — Agent ${sos.officer}",
+                text = stringResource(R.string.sos_agent, sos.officer),
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "Since ${sos.startedTimeLabel} — tap to locate",
+                text = stringResource(R.string.since_tap_to_locate, sos.startedTimeLabel),
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = 11.sp,
             )
@@ -589,14 +591,14 @@ private fun SosBanner(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
             Text(
-                text = "VIEW LIVE",
+                text = stringResource(R.string.view_live),
                 color = Color.White,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 1.sp,
             )
         }
-        BotonCerrar(descripcion = "Hide this SOS banner", onClick = onDismiss, tint = Color.White)
+        BotonCerrar(descripcion = stringResource(R.string.hide_this_sos_banner), onClick = onDismiss, tint = Color.White)
     }
 }
 
@@ -619,13 +621,13 @@ private fun SosTooltip(sos: SosMarker, onOpenLivestream: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Filled.Warning,
-                    contentDescription = "SOS active, tap to view the livestream",
+                    contentDescription = stringResource(R.string.sos_active_tap_to_view_the_livestream),
                     tint = RojoCritico,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "SOS — Agent ${sos.officer}",
+                    text = stringResource(R.string.sos_agent, sos.officer),
                     color = RojoCritico,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -633,7 +635,7 @@ private fun SosTooltip(sos: SosMarker, onOpenLivestream: () -> Unit) {
             }
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "Since ${sos.startedTimeLabel} — tap to view live",
+                text = stringResource(R.string.since_tap_to_view_live, sos.startedTimeLabel),
                 color = TextoSecundario,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -688,13 +690,13 @@ private fun SignalCutTooltip(corte: SignalCutMarker, onDismiss: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.Warning,
-                        contentDescription = "SOS with signal cut",
+                        contentDescription = stringResource(R.string.sos_with_signal_cut),
                         tint = RojoSuave,
                         modifier = Modifier.size(14.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Agent ${corte.officer}",
+                        text = stringResource(R.string.agent, corte.officer),
                         color = TextoPrincipal,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -702,14 +704,14 @@ private fun SignalCutTooltip(corte: SignalCutMarker, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Signal cut: ${corte.cutTimeLabel}",
+                    text = stringResource(R.string.signal_cut_3, corte.cutTimeLabel),
                     color = RojoSuave,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             Spacer(Modifier.width(8.dp))
-            BotonCerrar(descripcion = "Dismiss signal-cut alert", onClick = onDismiss)
+            BotonCerrar(descripcion = stringResource(R.string.dismiss_signal_cut_alert), onClick = onDismiss)
         }
         Spacer(Modifier.height(4.dp))
         // Punto sobre la ultima posicion conocida del emisor; el anchor BOTTOM
@@ -778,7 +780,7 @@ private fun StatusPanel(uiState: MapUiState, modifier: Modifier = Modifier) {
                 )
             } else {
                 Text(
-                    text = "Waiting for GPS…",
+                    text = stringResource(R.string.waiting_for_gps),
                     color = TextoTerciario,
                     fontSize = 12.sp,
                 )

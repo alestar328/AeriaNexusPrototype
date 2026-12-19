@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -102,7 +104,7 @@ fun PttToggleButton(
         ) {
             Icon(
                 if (pisado) Icons.Filled.Warning else Icons.Filled.Mic,
-                contentDescription = if (pisado) "Another officer is talking" else "Push to talk",
+                contentDescription = if (pisado) stringResource(R.string.another_officer_is_talking) else stringResource(R.string.push_to_talk),
                 tint = if (pisado) AmbarRevision else AzulClaro,
                 modifier = Modifier
                     .size(26.dp)
@@ -110,7 +112,7 @@ fun PttToggleButton(
             )
             Column {
                 Text(
-                    text = if (activo) "ON AIR — TAP TO STOP" else "PTT — TAP TO TALK",
+                    text = if (activo) stringResource(R.string.on_air_tap_to_stop) else stringResource(R.string.ptt_tap_to_talk),
                     color = if (activo) colorAcento else TextoSecundario,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
@@ -118,7 +120,7 @@ fun PttToggleButton(
                 )
                 if (pisado) {
                     Text(
-                        text = "$pisadoPor ALSO ON AIR",
+                        text = stringResource(R.string.also_on_air, pisadoPor),
                         color = AmbarRevision,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,

@@ -1,5 +1,9 @@
 package com.delta.aeria_nexus_prototype.feature.incidentdetail
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import androidx.compose.ui.res.pluralStringResource
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,7 +122,7 @@ fun IncidentDetailScreen(
             if (incident.narrative != null) {
                 CardSurface {
                     Column(Modifier.padding(16.dp)) {
-                        SectionLabel("Officer Narrative")
+                        SectionLabel(stringResource(R.string.officer_narrative))
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = incident.narrative,
@@ -131,7 +135,7 @@ fun IncidentDetailScreen(
             }
 
             Column {
-                SectionLabel("Evidence (${incident.evidenceCount})", Modifier.padding(bottom = 8.dp))
+                SectionLabel(stringResource(R.string.evidence, incident.evidenceCount), Modifier.padding(bottom = 8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     incident.evidence.forEach { evidencia -> EvidenceCard(evidencia) }
                 }
@@ -140,7 +144,7 @@ fun IncidentDetailScreen(
             val testigos = incident.evidence.filter { it.type == EvidenceType.WITNESS_UPLOAD }
             if (testigos.isNotEmpty()) {
                 Column {
-                    SectionLabel("Witness Submissions (${testigos.size})", Modifier.padding(bottom = 8.dp))
+                    SectionLabel(stringResource(R.string.witness_submissions, testigos.size), Modifier.padding(bottom = 8.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         testigos.forEach { testigo -> WitnessCard(testigo) }
                     }
@@ -148,7 +152,7 @@ fun IncidentDetailScreen(
             }
 
             Column {
-                SectionLabel("Incident Timeline", Modifier.padding(bottom = 8.dp))
+                SectionLabel(stringResource(R.string.incident_timeline), Modifier.padding(bottom = 8.dp))
                 TimelineCard(incident.timeline)
             }
 
@@ -166,9 +170,9 @@ private fun NotFoundMessage(modifier: Modifier = Modifier, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("Incident not found.", color = TextoSecundario, fontSize = 14.sp)
+        Text(stringResource(R.string.incident_not_found), color = TextoSecundario, fontSize = 14.sp)
         Text(
-            text = "Back to Incidents",
+            text = stringResource(R.string.back_to_incidents),
             modifier = Modifier
                 .padding(top = 12.dp)
                 .clickable(onClick = onBack)
@@ -192,7 +196,7 @@ private fun DetailHeader(incident: OfficerIncident, onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.back),
                 tint = TextoPrincipal,
             )
         }
@@ -228,16 +232,15 @@ private fun InfoCard(incident: OfficerIncident) {
             HorizontalDivider(color = BordeMuySutil)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${incident.evidenceCount} Evidence",
+                    text = stringResource(R.string.evidence_3, incident.evidenceCount),
                     color = TextoSecundario,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (incident.witnessCount > 0) {
                     Spacer(Modifier.width(12.dp))
-                    val plural = if (incident.witnessCount > 1) "es" else ""
                     Text(
-                        text = "${incident.witnessCount} Witness$plural",
+                        text = pluralStringResource(R.plurals.testigos, incident.witnessCount, incident.witnessCount),
                         color = TextoSecundario,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -306,7 +309,7 @@ private fun EvidenceCard(evidence: EvidenceRecord) {
                         }
                         if (evidence.classification != null) {
                             Text(
-                                text = evidence.classification.label,
+                                text = evidence.classification.texto(),
                                 modifier = Modifier
                                     .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(4.dp))
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -330,7 +333,7 @@ private fun EvidenceCard(evidence: EvidenceRecord) {
                             modifier = Modifier.size(10.dp),
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(text = "Sealed", color = VerdeOk, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = stringResource(R.string.sealed), color = VerdeOk, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -352,7 +355,7 @@ private fun EvidenceCard(evidence: EvidenceRecord) {
             ) {
                 Icon(
                     Icons.Filled.Tag,
-                    contentDescription = "Hash",
+                    contentDescription = stringResource(R.string.hash),
                     tint = TextoDeshabilitado,
                     modifier = Modifier.size(10.dp),
                 )
@@ -411,7 +414,7 @@ private fun WitnessCard(witness: EvidenceRecord) {
             }
             Icon(
                 Icons.Filled.CheckCircle,
-                contentDescription = "Received",
+                contentDescription = stringResource(R.string.received),
                 tint = VerdeOk,
                 modifier = Modifier.size(16.dp),
             )
@@ -480,7 +483,7 @@ private fun ActionButton(status: IncidentStatus, onGenerateReport: () -> Unit) {
                 Icon(Icons.Filled.Description, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = "GENERATE RMS DRAFT",
+                    text = stringResource(R.string.generate_rms_draft),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 2.sp,
@@ -502,7 +505,7 @@ private fun ActionButton(status: IncidentStatus, onGenerateReport: () -> Unit) {
                 Icon(Icons.Filled.Description, contentDescription = null)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = "VIEW RMS REPORT",
+                    text = stringResource(R.string.view_rms_report),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 2.sp,

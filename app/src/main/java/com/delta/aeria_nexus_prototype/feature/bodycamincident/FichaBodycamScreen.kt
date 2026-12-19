@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.feature.bodycamincident
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,12 +92,12 @@ private fun FichaBodycamContent(estado: FichaBodycamUiState, acciones: AccionesD
     ) {
         Cabecera(estado, acciones.onBack)
         when {
-            estado.cargando -> Aviso("Loading from Nexus…", TextoSecundario)
+            estado.cargando -> Aviso(stringResource(R.string.loading_from_nexus), TextoSecundario)
             estado.errorDeCarga -> {
-                Aviso("Nexus did not answer. The video is safe in Nexus.", AmarilloAviso)
-                OutlinedButton(onClick = acciones.onReintentar, modifier = Modifier.heightIn(min = 48.dp)) { Text("TRY AGAIN") }
+                Aviso(stringResource(R.string.nexus_did_not_answer_the_video_is_safe_i), AmarilloAviso)
+                OutlinedButton(onClick = acciones.onReintentar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.try_again)) }
             }
-            !editable -> Aviso("Already submitted: it can no longer be changed from the phone.", AmarilloAviso)
+            !editable -> Aviso(stringResource(R.string.already_submitted_it_can_no_longer_be_ch), AmarilloAviso)
         }
         estado.mensaje?.let { Aviso(it, if (estado.guardada) AzulClaro else AmarilloAviso) }
         if (!estado.cargando) Formulario(estado, acciones, editable)
@@ -103,38 +106,38 @@ private fun FichaBodycamContent(estado: FichaBodycamUiState, acciones: AccionesD
 
 @Composable
 private fun Formulario(estado: FichaBodycamUiState, acciones: AccionesDeFicha, editable: Boolean) {
-    Seccion("PRIORITY")
+    Seccion(stringResource(R.string.priority))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Priority.entries.forEach { p ->
-            Opcion(p.label, elegida = estado.prioridad == p, activa = editable, modifier = Modifier.weight(1f)) { acciones.onPrioridad(p) }
+            Opcion(p.texto(), elegida = estado.prioridad == p, activa = editable, modifier = Modifier.weight(1f)) { acciones.onPrioridad(p) }
         }
     }
-    Seccion("LOCATION")
+    Seccion(stringResource(R.string.location_2))
     OutlinedTextField(
         value = estado.ubicacion,
         onValueChange = acciones.onUbicacion,
         enabled = editable,
-        placeholder = { Text("Address or place") },
+        placeholder = { Text(stringResource(R.string.address_or_place)) },
         modifier = Modifier.fillMaxWidth(),
     )
     OutlinedButton(
         onClick = acciones.onMiUbicacion,
         enabled = editable && !estado.buscandoUbicacion,
         modifier = Modifier.heightIn(min = 48.dp),
-    ) { Text(if (estado.buscandoUbicacion) "LOCATING…" else "USE MY LOCATION") }
-    Seccion("NARRATIVE")
+    ) { Text(if (estado.buscandoUbicacion) stringResource(R.string.locating) else stringResource(R.string.use_my_location)) }
+    Seccion(stringResource(R.string.narrative))
     OutlinedTextField(
         value = estado.narrativa,
         onValueChange = acciones.onNarrativa,
         enabled = editable,
-        placeholder = { Text("What happened") },
+        placeholder = { Text(stringResource(R.string.what_happened)) },
         minLines = 4,
         modifier = Modifier.fillMaxWidth(),
     )
-    Seccion("WITNESSES")
+    Seccion(stringResource(R.string.witnesses))
     Testigos(estado.testigos, editable, acciones.onTestigos)
-    Seccion("VIDEO CLASSIFICATION")
-    if (estado.ficheros.isEmpty()) Text("No evidence video in Nexus yet.", color = TextoSecundario, fontSize = 14.sp)
+    Seccion(stringResource(R.string.video_classification))
+    if (estado.ficheros.isEmpty()) Text(stringResource(R.string.no_evidence_video_in_nexus_yet), color = TextoSecundario, fontSize = 14.sp)
     estado.ficheros.forEach { f ->
         FilaDeFichero(f, estado.clasificaciones[f.id], editable) { acciones.onClasificar(f.id, it) }
     }
@@ -143,9 +146,9 @@ private fun Formulario(estado: FichaBodycamUiState, acciones: AccionesDeFicha, e
         enabled = estado.puedeGuardar,
         colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-    ) { Text(if (estado.guardando) "SAVING…" else "SAVE TO NEXUS", fontWeight = FontWeight.Bold) }
+    ) { Text(if (estado.guardando) stringResource(R.string.saving) else stringResource(R.string.save_to_nexus), fontWeight = FontWeight.Bold) }
     if (editable && estado.ubicacion.isBlank()) {
-        Text("Location is required to save.", color = TextoSecundario, fontSize = 14.sp)
+        Text(stringResource(R.string.location_is_required_to_save), color = TextoSecundario, fontSize = 14.sp)
     }
 }
 
@@ -153,12 +156,12 @@ private fun Formulario(estado: FichaBodycamUiState, acciones: AccionesDeFicha, e
 private fun Cabecera(estado: FichaBodycamUiState, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.volver), tint = Color.White)
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text("BODYCAM INCIDENT", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+            Text(stringResource(R.string.bodycam_incident), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
             estado.incidente?.let {
-                Text("${it.camara} · ${it.incidenteDeCamara} · ${it.creadoEn.take(16).replace('T', ' ')} UTC", color = TextoTerciario, fontSize = 14.sp)
+                Text(stringResource(R.string.utc, it.camara, it.incidenteDeCamara, it.creadoEn.take(16).replace('T', ' ')), color = TextoTerciario, fontSize = 14.sp)
             }
         }
     }
@@ -178,14 +181,14 @@ private fun FilaDeFichero(fichero: FicheroDeEvidencia, clase: EvidenceClass?, ed
     var abierto by remember { mutableStateOf(false) }
     CardSurface(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(fichero.etiqueta.ifBlank { "Bodycam video" }, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text(fichero.etiqueta.ifBlank { stringResource(R.string.bodycam_video) }, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
             Box {
                 TextButton(onClick = { abierto = true }, enabled = editable, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(clase?.label ?: "CLASSIFY", color = AzulClaro, fontWeight = FontWeight.Bold)
+                    Text(clase?.texto() ?: stringResource(R.string.classify), color = AzulClaro, fontWeight = FontWeight.Bold)
                 }
                 DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
                     EvidenceClass.entries.forEach { c ->
-                        DropdownMenuItem(text = { Text(c.label) }, onClick = { abierto = false; onElegir(c) })
+                        DropdownMenuItem(text = { Text(c.texto()) }, onClick = { abierto = false; onElegir(c) })
                     }
                 }
             }

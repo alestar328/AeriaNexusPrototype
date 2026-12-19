@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.incidentlist
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,20 +45,20 @@ internal fun SeccionBodycam(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "BODYCAM · IN NEXUS",
+                stringResource(R.string.bodycam_in_nexus),
                 color = TextoTerciario,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onRefrescar, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("REFRESH", color = AzulClaro, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.refresh), color = AzulClaro, fontWeight = FontWeight.Bold)
             }
         }
         if (sinRespuesta) {
-            Text("Nexus did not answer: this list may be out of date.", color = AmarilloAviso, fontSize = 14.sp)
+            Text(stringResource(R.string.nexus_did_not_answer_this_list_may_be_ou), color = AmarilloAviso, fontSize = 14.sp)
         } else if (incidentes.isEmpty()) {
-            Text("No bodycam incidents in Nexus.", color = TextoSecundario, fontSize = 14.sp)
+            Text(stringResource(R.string.no_bodycam_incidents_in_nexus), color = TextoSecundario, fontSize = 14.sp)
         }
         incidentes.forEach { FilaBodycam(it, onClick = { onAbrir(it.id) }) }
     }
@@ -66,9 +68,9 @@ internal fun SeccionBodycam(
 private fun FilaBodycam(incidente: IncidenteDeBodycam, onClick: () -> Unit) {
     // Texto ademas de color: completada o por completar se lee sin distinguir colores.
     val (color, etiqueta) = when {
-        incidente.anotado -> VerdeOk to "COMPLETED BY YOU"
-        incidente.anotable -> AmarilloAviso to "TO COMPLETE"
-        else -> TextoSecundario to "SUBMITTED"
+        incidente.anotado -> VerdeOk to stringResource(R.string.completed_by_you)
+        incidente.anotable -> AmarilloAviso to stringResource(R.string.to_complete)
+        else -> TextoSecundario to stringResource(R.string.submitted)
     }
     CardSurface(
         modifier = Modifier
@@ -85,7 +87,7 @@ private fun FilaBodycam(incidente: IncidenteDeBodycam, onClick: () -> Unit) {
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                "${incidente.creadoEn.take(16).replace('T', ' ')} UTC · ${incidente.ubicacion.ifBlank { "No location" }}",
+                stringResource(R.string.utc_2, incidente.creadoEn.take(16).replace('T', ' '), incidente.ubicacion.ifBlank { "No location" }),
                 color = TextoSecundario,
                 fontSize = 14.sp,
             )

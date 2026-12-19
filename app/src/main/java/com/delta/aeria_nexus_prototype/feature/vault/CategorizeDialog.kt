@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.feature.vault
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,7 +78,7 @@ fun CategorizeDialog(
         containerColor = Superficie,
         title = {
             Text(
-                text = "Categorize evidence",
+                text = stringResource(R.string.categorize_evidence),
                 color = TextoPrincipal,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
@@ -90,23 +93,23 @@ fun CategorizeDialog(
             ) {
                 Procedencia(fila)
 
-                Apartado("Classification")
+                Apartado(stringResource(R.string.classification))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     EvidenceClass.entries.forEach { opcion ->
                         Chip(
-                            texto = opcion.label,
+                            texto = opcion.texto(),
                             seleccionado = clasificacion == opcion,
                             onClick = { clasificacion = opcion },
                         )
                     }
                 }
 
-                Apartado("Incident")
+                Apartado(stringResource(R.string.incident))
                 Chip(
-                    texto = "New incident",
+                    texto = stringResource(R.string.new_incident_2),
                     seleccionado = incidenteElegido == null,
                     onClick = { incidenteElegido = null },
                 )
@@ -123,7 +126,7 @@ fun CategorizeDialog(
                     }
                 }
 
-                Apartado("Label (optional)")
+                Apartado(stringResource(R.string.label_optional))
                 CampoEtiqueta(valor = etiqueta, onChange = { etiqueta = it })
             }
         },
@@ -133,7 +136,7 @@ fun CategorizeDialog(
                 onClick = { clasificacion?.let { onConfirm(it, etiqueta, incidenteElegido) } },
             ) {
                 Text(
-                    text = if (trabajando) "SAVING…" else "CATEGORIZE",
+                    text = if (trabajando) stringResource(R.string.saving) else stringResource(R.string.categorize),
                     color = if (clasificacion != null) AzulClaro else TextoDeshabilitado,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
@@ -142,7 +145,7 @@ fun CategorizeDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "CANCEL", color = TextoSecundario, fontSize = 13.sp)
+                Text(text = stringResource(R.string.cancel), color = TextoSecundario, fontSize = 13.sp)
             }
         },
     )
@@ -157,16 +160,16 @@ fun CategorizeDialog(
 private fun Procedencia(fila: RawEvidenceEntity) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = fila.source.label,
+            text = fila.source.texto(),
             color = AzulClaro,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
             text = if (fila.recordedAtMillis > 0) {
-                "Recorded ${FORMATO.format(Date(fila.recordedAtMillis))}"
+                stringResource(R.string.recorded, FORMATO.format(Date(fila.recordedAtMillis)))
             } else {
-                "No recording date reported by the device"
+                stringResource(R.string.no_recording_date_reported_by_the_device)
             },
             color = TextoSecundario,
             fontSize = 12.sp,
@@ -229,7 +232,7 @@ private fun CampoEtiqueta(valor: String, onChange: (String) -> Unit) {
         decorationBox = { campo ->
             if (valor.isEmpty()) {
                 Text(
-                    text = "Device and file name if left empty",
+                    text = stringResource(R.string.device_and_file_name_if_left_empty),
                     color = TextoDeshabilitado,
                     fontSize = 13.sp,
                 )

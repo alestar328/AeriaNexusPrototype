@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycampin
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +85,7 @@ private fun BodycamPinContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "BODYCAM PIN",
+                text = stringResource(R.string.bodycam_pin),
                 color = TextoTerciario,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
@@ -91,7 +93,7 @@ private fun BodycamPinContent(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = if (uiState.paso == PasoPinBodycam.NUEVO) "CHOOSE BODYCAM PIN" else "REPEAT BODYCAM PIN",
+                text = if (uiState.paso == PasoPinBodycam.NUEVO) stringResource(R.string.choose_bodycam_pin) else stringResource(R.string.repeat_bodycam_pin),
                 color = TextoPrincipal,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,
@@ -99,7 +101,7 @@ private fun BodycamPinContent(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "This PIN is for signing in on the bodycam without your phone. It is not your phone PIN.",
+                text = stringResource(R.string.this_pin_is_for_signing_in_on_the_bodyca),
                 color = TextoSecundario,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
@@ -150,21 +152,21 @@ private fun PinFijado(resultado: PinDeBodycam, onBack: () -> Unit) {
     ) {
         Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = VerdeOk, modifier = Modifier.size(64.dp))
         Spacer(Modifier.height(16.dp))
-        Text("PIN SET", color = TextoPrincipal, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text(stringResource(R.string.pin_set), color = TextoPrincipal, fontSize = 22.sp, fontWeight = FontWeight.Black)
         resultado.fijadoEn?.let {
             Spacer(Modifier.height(8.dp))
-            Text("Set on ${PinDeBodycam.fechaLegible(it)}", color = TextoSecundario, fontSize = 15.sp)
+            Text(stringResource(R.string.set_on, PinDeBodycam.fechaLegible(it)), color = TextoSecundario, fontSize = 15.sp)
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Use it with your badge number on the bodycam screen.",
+            text = stringResource(R.string.use_it_with_your_badge_number_on_the_bod),
             color = TextoSecundario,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
         Button(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text("DONE", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.done), fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.delta.aeria_nexus_prototype.data.identity
 
 import java.time.ZoneId
+import java.util.Locale
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,8 +22,8 @@ class PinDeBodycamTest {
 
     @Test
     fun laFechaSaleEnLaHoraDelTelefono() {
-        assertEquals("09 Dec 2026, 14:05", PinDeBodycam.fechaLegible("2026-12-09T13:05:00Z", ZoneId.of("Europe/Madrid")))
-        assertEquals("09 Dec 2026, 21:05", PinDeBodycam.fechaLegible("2026-12-09T13:05:00+00:00", ZoneId.of("Asia/Manila")))
+        assertEquals("09 Dec 2026, 14:05", PinDeBodycam.fechaLegible("2026-12-09T13:05:00Z", ZoneId.of("Europe/Madrid"), Locale.ENGLISH))
+        assertEquals("09 Dec 2026, 21:05", PinDeBodycam.fechaLegible("2026-12-09T13:05:00+00:00", ZoneId.of("Asia/Manila"), Locale.ENGLISH))
     }
 
     @Test

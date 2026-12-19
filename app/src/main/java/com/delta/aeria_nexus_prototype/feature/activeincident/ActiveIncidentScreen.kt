@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.feature.activeincident
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -192,11 +195,11 @@ fun ActiveIncidentScreen(
                 VideoEvidenceCard(
                     isRecording = actual.isRecording,
                     isSealed = actual.reportSubmitted && ultimoVideo != null,
-                    sealedLabel = "SEALED",
+                    sealedLabel = stringResource(R.string.sealed_2),
                     footerText = if (actual.isRecording) {
-                        "Encrypted capture in progress"
+                        stringResource(R.string.encrypted_capture_in_progress)
                     } else {
-                        ultimoVideo?.hash ?: "Encrypted"
+                        ultimoVideo?.hash ?: stringResource(R.string.encrypted)
                     },
                     devices = (ultimoVideo?.device ?: "FC + FL + AN").split(" + "),
                     durationText = if (actual.isRecording) {
@@ -281,9 +284,9 @@ private fun NoActiveIncidentMessage(modifier: Modifier = Modifier, onBack: () ->
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("No active incident found.", color = TextoSecundario, fontSize = 14.sp)
+        Text(stringResource(R.string.no_active_incident_found), color = TextoSecundario, fontSize = 14.sp)
         Text(
-            text = "Back to Operations",
+            text = stringResource(R.string.back_to_operations),
             modifier = Modifier
                 .padding(top = 12.dp)
                 .clickable(onClick = onBack)
@@ -305,7 +308,7 @@ private fun ActiveHeader(incident: ActiveIncident, incidentSeconds: Int, onBack:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextoPrincipal)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextoPrincipal)
         }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -316,7 +319,7 @@ private fun ActiveHeader(incident: ActiveIncident, incidentSeconds: Int, onBack:
                     fontWeight = FontWeight.Black,
                 )
                 Spacer(Modifier.width(8.dp))
-                TextBadge(text = "Active", color = VerdeOk, showDot = true)
+                TextBadge(text = stringResource(R.string.active), color = VerdeOk, showDot = true)
             }
             Text(
                 text = formatStartDate(incident.startedAtMillis),
@@ -333,7 +336,7 @@ private fun ActiveHeader(incident: ActiveIncident, incidentSeconds: Int, onBack:
                 fontWeight = FontWeight.Black,
                 fontFamily = FontFamily.Monospace,
             )
-            Text(text = "Duration", color = TextoTerciario, fontSize = 10.sp)
+            Text(text = stringResource(R.string.duration), color = TextoTerciario, fontSize = 10.sp)
         }
     }
 }
@@ -346,9 +349,9 @@ private fun CountersCard(evidenceCount: Int, witnessCount: Int) {
                 .fillMaxWidth()
                 .padding(vertical = 16.dp),
         ) {
-            CounterCell("$evidenceCount", "Evidence", Modifier.weight(1f))
-            CounterCell("$witnessCount", "Witness", Modifier.weight(1f))
-            CounterCell("Local Only", "Sync", Modifier.weight(1f), smallValue = true)
+            CounterCell("$evidenceCount", stringResource(R.string.evidence_2), Modifier.weight(1f))
+            CounterCell("$witnessCount", stringResource(R.string.witness_2), Modifier.weight(1f))
+            CounterCell(stringResource(R.string.local_only), stringResource(R.string.sync), Modifier.weight(1f), smallValue = true)
         }
     }
 }
@@ -385,7 +388,7 @@ private fun ActionGrid(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CaptureButton(
-                label = if (isRecording) "STOP" else "RECORD",
+                label = if (isRecording) stringResource(R.string.stop) else stringResource(R.string.record),
                 sublabel = if (isRecording) formatSeconds(recordingSeconds) else null,
                 icon = if (isRecording) Icons.Filled.Stop else Icons.Filled.Videocam,
                 accentColor = RojoSuave,
@@ -394,7 +397,7 @@ private fun ActionGrid(
                 modifier = Modifier.weight(1f),
             )
             CaptureButton(
-                label = "PHOTO",
+                label = stringResource(R.string.photo),
                 sublabel = null,
                 icon = Icons.Filled.CameraAlt,
                 accentColor = AzulClaro,
@@ -405,7 +408,7 @@ private fun ActionGrid(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CaptureButton(
-                label = if (isAudioRecording) "STOP" else "AUDIO",
+                label = if (isAudioRecording) stringResource(R.string.stop) else stringResource(R.string.audio),
                 sublabel = if (isAudioRecording) formatSeconds(audioSeconds) else null,
                 icon = Icons.Filled.Mic,
                 accentColor = NaranjaPendiente,
@@ -414,7 +417,7 @@ private fun ActionGrid(
                 modifier = Modifier.weight(1f),
             )
             CaptureButton(
-                label = "WITNESS",
+                label = stringResource(R.string.witness),
                 sublabel = null,
                 icon = Icons.Filled.QrCode2,
                 accentColor = PurpuraTestigo,
@@ -480,7 +483,7 @@ private fun CaptureButton(
 private fun EvidenceListCard(evidence: List<EvidenceRecord>) {
     CardSurface {
         SectionLabel(
-            text = "Evidence (${evidence.size})",
+            text = stringResource(R.string.evidence, evidence.size),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         )
         HorizontalDivider(color = BordeSutil)
@@ -516,18 +519,18 @@ private fun EvidenceListCard(evidence: List<EvidenceRecord>) {
                             Text(text = registro.duration, color = TextoTerciario, fontSize = 10.sp)
                         }
                         if (registro.classification != null) {
-                            Text(text = registro.classification.label, color = TextoSecundario, fontSize = 10.sp)
+                            Text(text = registro.classification.texto(), color = TextoSecundario, fontSize = 10.sp)
                         }
                     }
                 }
                 Icon(
                     Icons.Filled.Lock,
-                    contentDescription = "Encrypted",
+                    contentDescription = stringResource(R.string.encrypted),
                     tint = VerdeOk,
                     modifier = Modifier.size(10.dp),
                 )
                 Spacer(Modifier.width(6.dp))
-                TextBadge(text = "Local", color = AzulClaro)
+                TextBadge(text = stringResource(R.string.local), color = AzulClaro)
             }
         }
     }
@@ -537,7 +540,7 @@ private fun EvidenceListCard(evidence: List<EvidenceRecord>) {
 private fun TimelineListCard(incident: ActiveIncident) {
     CardSurface {
         SectionLabel(
-            text = "Timeline",
+            text = stringResource(R.string.timeline),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         )
         HorizontalDivider(color = BordeSutil)
@@ -580,7 +583,7 @@ private fun EndIncidentButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "END INCIDENT",
+            text = stringResource(R.string.end_incident),
             color = RojoSuave,
             fontSize = 14.sp,
             fontWeight = FontWeight.Black,
@@ -595,7 +598,7 @@ private fun ClassifySheet(onClassify: (EvidenceClass) -> Unit, onSkip: () -> Uni
     ModalBottomSheet(onDismissRequest = onSkip, containerColor = Superficie) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(
-                text = "CLASSIFY EVIDENCE",
+                text = stringResource(R.string.classify_evidence),
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Black,
@@ -619,7 +622,7 @@ private fun ClassifySheet(onClassify: (EvidenceClass) -> Unit, onSkip: () -> Uni
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = clase.label,
+                            text = clase.texto(),
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -629,7 +632,7 @@ private fun ClassifySheet(onClassify: (EvidenceClass) -> Unit, onSkip: () -> Uni
                 }
             }
             Text(
-                text = "Skip classification",
+                text = stringResource(R.string.skip_classification),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onSkip)
@@ -659,7 +662,7 @@ private fun TranscribingDialog() {
                 CircularProgressIndicator(color = AzulClaro, modifier = Modifier.size(40.dp))
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "TRANSCRIBING AUDIO",
+                    text = stringResource(R.string.transcribing_audio),
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
@@ -667,7 +670,7 @@ private fun TranscribingDialog() {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "The evidence is already saved. Classification opens in a moment.",
+                    text = stringResource(R.string.the_evidence_is_already_saved_classifica),
                     color = TextoSecundario,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
@@ -683,7 +686,7 @@ private fun WitnessQrDialog(secondsLeft: Int, onDismiss: () -> Unit) {
         CardSurface {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "WITNESS UPLOAD",
+                    text = stringResource(R.string.witness_upload),
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
@@ -693,7 +696,7 @@ private fun WitnessQrDialog(secondsLeft: Int, onDismiss: () -> Unit) {
                 QrPlaceholder()
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    text = "Show this QR to the witness",
+                    text = stringResource(R.string.show_this_qr_to_the_witness),
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -708,7 +711,7 @@ private fun WitnessQrDialog(secondsLeft: Int, onDismiss: () -> Unit) {
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Expires in %02d:%02d".format(secondsLeft / 60, secondsLeft % 60),
+                        text = stringResource(R.string.expires_in_02d_02d).format(secondsLeft / 60, secondsLeft % 60),
                         color = NaranjaPendiente,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,

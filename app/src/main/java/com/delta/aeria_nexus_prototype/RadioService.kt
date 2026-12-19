@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -71,7 +73,7 @@ class RadioService : Service() {
         super.onCreate()
         val canal = NotificationChannel(
             CHANNEL_ID,
-            "Tactical radio",
+            tx(R.string.tactical_radio),
             NotificationManager.IMPORTANCE_LOW,
         )
         getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
@@ -140,11 +142,11 @@ class RadioService : Service() {
     private fun textoDeEstado(bodycamHablando: Boolean, remotos: Map<Int, String>): String {
         val oficial = remotos.values.firstOrNull { it.isNotBlank() }
         return when {
-            oficial != null -> "Officer $oficial is speaking"
-            remotos.isNotEmpty() -> "A unit is speaking"
+            oficial != null -> tx(R.string.officer_is_speaking, oficial)
+            remotos.isNotEmpty() -> tx(R.string.a_unit_is_speaking)
             // La bodycam va la ultima: su uid es fijo y compartido, asi que no se
             // puede decir cual habla. Ver el pendiente de _oficialHablando.
-            bodycamHablando -> "A bodycam is speaking"
+            bodycamHablando -> tx(R.string.a_bodycam_is_speaking)
             else -> TEXTO_EN_REPOSO
         }
     }

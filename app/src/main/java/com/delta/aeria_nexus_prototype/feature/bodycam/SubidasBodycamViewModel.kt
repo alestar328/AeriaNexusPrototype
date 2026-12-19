@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.AccionDeSubida
@@ -72,15 +74,15 @@ class SubidasBodycamViewModel(
             bodycamRepository.commandResponses.collect { respuesta ->
                 when {
                     respuesta.startsWith("OK:UPLOAD_CANCEL") -> {
-                        mostrar("Upload cancelled — video kept on the camera")
+                        mostrar(tx(R.string.upload_cancelled_video_kept_on_the_camer))
                         refrescar()
                     }
                     respuesta.startsWith("OK:UPLOAD_RESUME") -> {
-                        mostrar("Back in the camera's upload queue")
+                        mostrar(tx(R.string.back_in_the_camera_s_upload_queue))
                         refrescar()
                     }
                     respuesta.startsWith("ERROR:") ->
-                        mostrar("Bodycam: ${respuesta.removePrefix("ERROR:")}")
+                        mostrar(tx(R.string.bodycam_2, respuesta.removePrefix("ERROR:")))
                 }
             }
         }

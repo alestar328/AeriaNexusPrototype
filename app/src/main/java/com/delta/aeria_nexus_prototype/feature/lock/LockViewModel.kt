@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.lock
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.identity.EstadoDeCaducidad
@@ -149,7 +151,7 @@ class LockViewModel(
             UnlockResult.OK -> _uiState.update { it.copy(pin = "", mensajeError = null) }
 
             UnlockResult.WRONG_PIN -> _uiState.update {
-                it.copy(pin = "", mensajeError = "Wrong PIN")
+                it.copy(pin = "", mensajeError = tx(R.string.wrong_pin))
             }
 
             UnlockResult.LOCKED_OUT -> _uiState.update {

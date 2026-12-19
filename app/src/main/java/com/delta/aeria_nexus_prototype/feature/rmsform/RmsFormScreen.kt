@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.feature.rmsform
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,7 +99,7 @@ fun RmsFormScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Incident not found.", color = TextoSecundario, fontSize = 14.sp)
+            Text(stringResource(R.string.incident_not_found), color = TextoSecundario, fontSize = 14.sp)
         }
         return
     }
@@ -161,7 +164,7 @@ private fun FormHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextoPrincipal)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextoPrincipal)
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -171,7 +174,7 @@ private fun FormHeader(
                 fontFamily = FontFamily.Monospace,
             )
             Text(
-                text = "RMS Form",
+                text = stringResource(R.string.rms_form),
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -194,7 +197,7 @@ private fun FormHeader(
             }
             Spacer(Modifier.width(6.dp))
             Text(
-                text = if (isSubmitting) "Submitting..." else "Submit to RMS",
+                text = if (isSubmitting) stringResource(R.string.submitting) else stringResource(R.string.submit_to_rms),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -244,7 +247,7 @@ private fun StepBar(current: RmsStep, onStepSelected: (RmsStep) -> Unit) {
                     if (completado) {
                         Icon(
                             Icons.Filled.Check,
-                            contentDescription = "Done",
+                            contentDescription = stringResource(R.string.done_2),
                             tint = VerdeOk,
                             modifier = Modifier.size(12.dp),
                         )
@@ -259,7 +262,7 @@ private fun StepBar(current: RmsStep, onStepSelected: (RmsStep) -> Unit) {
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = paso.label,
+                    text = paso.texto(),
                     color = colorTexto,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
@@ -286,18 +289,18 @@ private fun InformationStep(
     onNext: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StepTitle(Icons.Filled.Description, "Incident Information")
+        StepTitle(Icons.Filled.Description, stringResource(R.string.incident_information))
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ReadOnlyField("Case Number", incident.caseNumber, Modifier.weight(1f))
-            ReadOnlyField("Incident Code", incident.typeCode, Modifier.weight(1f))
+            ReadOnlyField(stringResource(R.string.case_number), incident.caseNumber, Modifier.weight(1f))
+            ReadOnlyField(stringResource(R.string.incident_code), incident.typeCode, Modifier.weight(1f))
         }
-        FieldWithIcon("Reporting Officer", Icons.Filled.Person, "${incident.officer.name}  ·  ${incident.officer.badge}")
-        FieldWithIcon("Date Created", Icons.Filled.CalendarToday, "${incident.date} · ${incident.startTime}")
-        FieldWithIcon("Location", Icons.Filled.Place, incident.location)
+        FieldWithIcon(stringResource(R.string.reporting_officer), Icons.Filled.Person, "${incident.officer.name}  ·  ${incident.officer.badge}")
+        FieldWithIcon(stringResource(R.string.date_created), Icons.Filled.CalendarToday, "${incident.date} · ${incident.startTime}")
+        FieldWithIcon(stringResource(R.string.location), Icons.Filled.Place, incident.location)
 
         Column {
-            FieldLabel("Officers Involved")
+            FieldLabel(stringResource(R.string.officers_involved))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 incident.involvedOfficers.forEach { oficial ->
                     Row(
@@ -346,7 +349,7 @@ private fun InformationStep(
             onNarrativeChange = onNarrativeChange,
         )
 
-        StepNavigation(nextLabel = "Next: Suspects", onNext = onNext)
+        StepNavigation(nextLabel = stringResource(R.string.next_suspects), onNext = onNext)
     }
 }
 
@@ -359,10 +362,10 @@ private fun NarrativeBlock(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FieldLabel("Incident Description")
+            FieldLabel(stringResource(R.string.incident_description))
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "AI Generated",
+                text = stringResource(R.string.ai_generated),
                 modifier = Modifier
                     .background(AzulPrimario.copy(alpha = 0.1f), RoundedCornerShape(4.dp))
                     .border(1.dp, AzulPrimario.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
@@ -375,7 +378,7 @@ private fun NarrativeBlock(
             IconButton(onClick = onToggleEdit) {
                 Icon(
                     Icons.Filled.Edit,
-                    contentDescription = if (uiState.isEditingNarrative) "Save narrative" else "Edit narrative",
+                    contentDescription = if (uiState.isEditingNarrative) stringResource(R.string.save_narrative) else stringResource(R.string.edit_narrative),
                     tint = if (uiState.isEditingNarrative) AzulPrimario else TextoSecundario,
                     modifier = Modifier.size(16.dp),
                 )
@@ -431,10 +434,10 @@ private fun NarrativeBlock(
 @Composable
 private fun SuspectsStep(suspects: List<Suspect>, onBackStep: () -> Unit, onNext: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StepTitle(Icons.Filled.Person, "Suspects & Persons of Interest")
+        StepTitle(Icons.Filled.Person, stringResource(R.string.suspects_persons_of_interest))
 
         if (suspects.isEmpty()) {
-            EmptyStepBox(Icons.Filled.Person, "No suspects recorded for this incident")
+            EmptyStepBox(Icons.Filled.Person, stringResource(R.string.no_suspects_recorded_for_this_incident))
         } else {
             suspects.forEach { sospechoso ->
                 CardSurface {
@@ -445,13 +448,13 @@ private fun SuspectsStep(suspects: List<Suspect>, onBackStep: () -> Unit, onNext
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        ReadOnlyField("Date of Birth", sospechoso.dob)
+                        ReadOnlyField(stringResource(R.string.date_of_birth), sospechoso.dob)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            ReadOnlyField("Gender", sospechoso.gender, Modifier.weight(1f))
-                            ReadOnlyField("Height", sospechoso.height, Modifier.weight(1f))
+                            ReadOnlyField(stringResource(R.string.gender), sospechoso.gender, Modifier.weight(1f))
+                            ReadOnlyField(stringResource(R.string.height), sospechoso.height, Modifier.weight(1f))
                         }
                         Column {
-                            FieldLabel("Charges")
+                            FieldLabel(stringResource(R.string.charges))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 sospechoso.charges.forEach { cargo ->
                                     Text(
@@ -471,20 +474,20 @@ private fun SuspectsStep(suspects: List<Suspect>, onBackStep: () -> Unit, onNext
             }
         }
 
-        StepNavigation(nextLabel = "Next: Seized Items", onBackStep = onBackStep, onNext = onNext)
+        StepNavigation(nextLabel = stringResource(R.string.next_seized_items), onBackStep = onBackStep, onNext = onNext)
     }
 }
 
 @Composable
 private fun SeizedStep(onBackStep: () -> Unit, onNext: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StepTitle(Icons.Filled.Shield, "Seized Property")
+        StepTitle(Icons.Filled.Shield, stringResource(R.string.seized_property))
         EmptyStepBox(
             icon = Icons.Filled.Shield,
-            message = "No seized property recorded",
-            actionLabel = "+ Add seized item",
+            message = stringResource(R.string.no_seized_property_recorded),
+            actionLabel = stringResource(R.string.add_seized_item),
         )
-        StepNavigation(nextLabel = "Next: Media", onBackStep = onBackStep, onNext = onNext)
+        StepNavigation(nextLabel = stringResource(R.string.next_media), onBackStep = onBackStep, onNext = onNext)
     }
 }
 
@@ -496,7 +499,7 @@ private fun MediaStep(
     onSubmit: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StepTitle(Icons.Filled.Description, "Audiovisual Evidence")
+        StepTitle(Icons.Filled.Description, stringResource(R.string.audiovisual_evidence))
 
         evidence.forEach { pieza -> MediaEvidenceCard(pieza) }
 
@@ -505,7 +508,7 @@ private fun MediaStep(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             OutlinedButton(onClick = onBackStep, shape = RoundedCornerShape(8.dp)) {
-                Text("Back", color = TextoSecundario, fontSize = 13.sp)
+                Text(stringResource(R.string.back), color = TextoSecundario, fontSize = 13.sp)
             }
             Button(
                 onClick = onSubmit,
@@ -527,7 +530,7 @@ private fun MediaStep(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                Text("Submit to RMS", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.submit_to_rms), fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -542,7 +545,7 @@ private fun MediaEvidenceCard(evidence: ReportEvidence) {
                 Spacer(Modifier.weight(1f))
                 val esEnviada = evidence.status == ReportEvidenceStatus.SUBMITTED
                 Text(
-                    text = evidence.status.label,
+                    text = evidence.status.texto(),
                     modifier = Modifier
                         .background(
                             if (esEnviada) VerdeOk.copy(alpha = 0.1f) else SuperficiePresionada,
@@ -664,7 +667,7 @@ private fun StepNavigation(nextLabel: String, onNext: () -> Unit, onBackStep: ((
     ) {
         if (onBackStep != null) {
             OutlinedButton(onClick = onBackStep, shape = RoundedCornerShape(8.dp)) {
-                Text("Back", color = TextoSecundario, fontSize = 13.sp)
+                Text(stringResource(R.string.back), color = TextoSecundario, fontSize = 13.sp)
             }
         }
         Button(

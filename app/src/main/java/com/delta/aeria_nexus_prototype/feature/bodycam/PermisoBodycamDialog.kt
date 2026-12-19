@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -29,13 +31,13 @@ import com.delta.aeria_nexus_prototype.ui.theme.TextoSecundario
 fun PermisoBodycamDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     // Hasta Android 11 la busqueda Bluetooth depende del permiso de ubicacion.
-    val permiso = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "Nearby devices" else "Location"
+    val permiso = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stringResource(R.string.nearby_devices) else stringResource(R.string.location)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Superficie,
         title = {
             Text(
-                text = "Permission needed",
+                text = stringResource(R.string.permission_needed),
                 color = TextoPrincipal,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -43,7 +45,7 @@ fun PermisoBodycamDialog(onDismiss: () -> Unit) {
         },
         text = {
             Text(
-                text = "Allow \"$permiso\" in this app's permissions, then come back and try again.",
+                text = stringResource(R.string.allow_in_this_app_s_permissions_then_com, permiso),
                 color = TextoSecundario,
                 fontSize = 16.sp,
             )
@@ -59,12 +61,12 @@ fun PermisoBodycamDialog(onDismiss: () -> Unit) {
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(text = "OPEN SETTINGS", color = AzulClaro, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.open_settings), color = AzulClaro, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(text = "CANCEL", color = TextoSecundario, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.cancel), color = TextoSecundario, fontWeight = FontWeight.Bold)
             }
         },
     )

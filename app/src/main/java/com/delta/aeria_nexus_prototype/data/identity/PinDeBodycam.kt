@@ -26,10 +26,10 @@ data class PinDeBodycam(
         )
 
         /** «09 Dec 2026, 14:05» en la hora del telefono; el texto tal cual si no se puede leer. */
-        fun fechaLegible(iso: String, zona: ZoneId = ZoneId.systemDefault()): String =
+        fun fechaLegible(iso: String, zona: ZoneId = ZoneId.systemDefault(), idioma: Locale = Locale.getDefault()): String =
             runCatching {
                 OffsetDateTime.parse(iso).atZoneSameInstant(zona)
-                    .format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH))
+                    .format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", idioma))
             }.getOrDefault(iso)
 
         private fun textoOpcional(json: JSONObject, campo: String): String? =

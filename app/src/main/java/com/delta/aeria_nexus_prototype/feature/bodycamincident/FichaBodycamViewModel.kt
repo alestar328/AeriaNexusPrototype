@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycamincident
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.Anotacion
@@ -83,7 +85,7 @@ class FichaBodycamViewModel(
             val actual = repositorio.ubicacionActual()
             _uiState.update { estado ->
                 if (actual == null) {
-                    estado.copy(buscandoUbicacion = false, mensaje = "No location fix. Type the address instead.")
+                    estado.copy(buscandoUbicacion = false, mensaje = tx(R.string.no_location_fix_type_the_address_instead))
                 } else {
                     estado.copy(buscandoUbicacion = false, ubicacion = actual.texto, latitud = actual.latitud, longitud = actual.longitud)
                 }
@@ -140,13 +142,13 @@ class FichaBodycamViewModel(
     )
 
     private fun mensajeDe(resultado: ResultadoDeAnotar): String = when (resultado) {
-        ResultadoDeAnotar.GUARDADA -> "Saved in Nexus"
-        ResultadoDeAnotar.NO_ANOTABLE -> "This incident was already submitted and cannot be changed"
-        ResultadoDeAnotar.NO_ENCONTRADO -> "Nexus does not show this incident for you"
-        ResultadoDeAnotar.INVALIDA -> "Nexus did not accept some fields. Check them and save again"
-        ResultadoDeAnotar.CONFLICTO -> "Nexus saw a different version. Save again"
-        ResultadoDeAnotar.SIN_SESION -> "No session with Nexus. Unlock and try again"
-        ResultadoDeAnotar.ERROR -> "No connection. Nothing was saved, try again"
+        ResultadoDeAnotar.GUARDADA -> tx(R.string.saved_in_nexus)
+        ResultadoDeAnotar.NO_ANOTABLE -> tx(R.string.this_incident_was_already_submitted_and)
+        ResultadoDeAnotar.NO_ENCONTRADO -> tx(R.string.nexus_does_not_show_this_incident_for_yo)
+        ResultadoDeAnotar.INVALIDA -> tx(R.string.nexus_did_not_accept_some_fields_check_t)
+        ResultadoDeAnotar.CONFLICTO -> tx(R.string.nexus_saw_a_different_version_save_again)
+        ResultadoDeAnotar.SIN_SESION -> tx(R.string.no_session_with_nexus_unlock_and_try_aga)
+        ResultadoDeAnotar.ERROR -> tx(R.string.no_connection_nothing_was_saved_try_agai)
     }
 
     private companion object {

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,14 +41,14 @@ fun PinParaLaBodycamDialog(
     AlertDialog(
         onDismissRequest = onCancelar,
         containerColor = Superficie,
-        title = { Titulo("Bodycam login") },
+        title = { Titulo(stringResource(R.string.bodycam_login)) },
         text = {
             Column {
-                Explicacion("Enter your PIN to use the bodycam.")
+                Explicacion(stringResource(R.string.enter_your_pin_to_use_the_bodycam))
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { nuevo -> pin = nuevo.filter(Char::isDigit).take(12) },
-                    label = { Text("PIN") },
+                    label = { Text(stringResource(R.string.pin)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -55,12 +57,12 @@ fun PinParaLaBodycamDialog(
             }
         },
         confirmButton = {
-            Boton("CONTINUE", AzulClaro, enabled = pin.isNotEmpty()) {
+            Boton(stringResource(R.string.continue_texto), AzulClaro, enabled = pin.isNotEmpty()) {
                 onConfirmar(pin)
                 pin = ""
             }
         },
-        dismissButton = { Boton("CANCEL", TextoSecundario, onClick = onCancelar) },
+        dismissButton = { Boton(stringResource(R.string.cancel), TextoSecundario, onClick = onCancelar) },
     )
 }
 
@@ -78,29 +80,29 @@ fun CodigoDeLaBodycamDialog(
         // Tocar fuera no lo cierra: sin el codigo (o sin saltarlo) la camara no se ata.
         onDismissRequest = {},
         containerColor = Superficie,
-        title = { Titulo("Code on the bodycam") },
+        title = { Titulo(stringResource(R.string.code_on_the_bodycam)) },
         text = {
             Column {
-                Explicacion("Type the 6-digit code shown on the bodycam screen.")
+                Explicacion(stringResource(R.string.type_the_6_digit_code_shown_on_the_bodyc))
                 OutlinedTextField(
                     value = codigo,
                     onValueChange = { nuevo -> codigo = nuevo.filter(Char::isDigit).take(6) },
-                    label = { Text("Code") },
+                    label = { Text(stringResource(R.string.code)) },
                     singleLine = true,
                     enabled = !comprobando,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 )
-                if (codigoIncorrecto) MensajeDeError("Wrong code. Check the bodycam screen and try again.")
+                if (codigoIncorrecto) MensajeDeError(stringResource(R.string.wrong_code_check_the_bodycam_screen_and))
             }
         },
         confirmButton = {
-            Boton(if (comprobando) "CHECKING…" else "LOG IN", AzulClaro, enabled = codigo.length == 6 && !comprobando) {
+            Boton(if (comprobando) stringResource(R.string.checking) else stringResource(R.string.log_in), AzulClaro, enabled = codigo.length == 6 && !comprobando) {
                 onEnviar(codigo)
                 codigo = ""
             }
         },
         dismissButton = {
-            if (puedeSaltar) Boton("SKIP", TextoSecundario, onClick = onSaltar)
+            if (puedeSaltar) Boton(stringResource(R.string.skip), TextoSecundario, onClick = onSaltar)
         },
     )
 }

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.lock
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -138,7 +140,7 @@ private val ALTO_HOLGADO = 760.dp
 @Composable
 private fun Cabecera(sessionExpired: Boolean, apretado: Boolean) {
     Text(
-        text = "AERIA NEXUS",
+        text = stringResource(R.string.aeria_nexus),
         color = TextoTerciario,
         fontSize = 11.sp,
         fontFamily = FontFamily.Monospace,
@@ -156,7 +158,7 @@ private fun Cabecera(sessionExpired: Boolean, apretado: Boolean) {
         Text(
             // Se distingue el arranque en frio de la sesion cortada a media
             // jornada: no es lo mismo empezar el turno que perderlo a mitad.
-            text = if (sessionExpired) "SESSION EXPIRED" else "LOCKED",
+            text = if (sessionExpired) stringResource(R.string.session_expired) else stringResource(R.string.locked),
             color = Color.White,
             fontSize = if (apretado) 19.sp else 22.sp,
             fontWeight = FontWeight.Black,
@@ -166,9 +168,9 @@ private fun Cabecera(sessionExpired: Boolean, apretado: Boolean) {
     Spacer(Modifier.height(if (apretado) 4.dp else 8.dp))
     Text(
         text = if (sessionExpired) {
-            "Your duty session ended. Enter your PIN to continue."
+            stringResource(R.string.your_duty_session_ended_enter_your_pin_t)
         } else {
-            "Enter your PIN to start duty."
+            stringResource(R.string.enter_your_pin_to_start_duty)
         },
         color = TextoSecundario,
         fontSize = 14.sp,
@@ -183,7 +185,7 @@ private fun Cabecera(sessionExpired: Boolean, apretado: Boolean) {
 private fun AvisoDeCaducidad(dias: Long) {
     Spacer(Modifier.height(14.dp))
     Text(
-        text = if (dias == 1L) "CREDENTIAL EXPIRES IN 1 DAY" else "CREDENTIAL EXPIRES IN $dias DAYS",
+        text = if (dias == 1L) stringResource(R.string.credential_expires_in_1_day) else stringResource(R.string.credential_expires_in_days, dias),
         color = AmarilloAviso,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
@@ -191,7 +193,7 @@ private fun AvisoDeCaducidad(dias: Long) {
     )
     Spacer(Modifier.height(4.dp))
     Text(
-        text = "Ask your supervisor to renew it. When it expires this phone goes out of service.",
+        text = stringResource(R.string.ask_your_supervisor_to_renew_it_when_it),
         color = TextoSecundario,
         fontSize = 13.sp,
     )
@@ -208,7 +210,7 @@ private fun AvisoDeCaducidad(dias: Long) {
 private fun AvisoDeReto() {
     Spacer(Modifier.height(14.dp))
     Text(
-        text = "AERIAONE SIGN-IN",
+        text = stringResource(R.string.aeriaone_sign_in),
         color = AzulClaro,
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
@@ -216,7 +218,7 @@ private fun AvisoDeReto() {
     )
     Spacer(Modifier.height(4.dp))
     Text(
-        text = "Your PIN will sign an AeriaOne challenge with your credential",
+        text = stringResource(R.string.your_pin_will_sign_an_aeriaone_challenge),
         color = TextoSecundario,
         fontSize = 13.sp,
     )
@@ -238,7 +240,7 @@ private fun TarjetaIdentidad(identity: ProvisionedIdentity, apretado: Boolean) {
             .semantics(mergeDescendants = true) {},
     ) {
         Text(
-            text = "ENROLLED OFFICER",
+            text = stringResource(R.string.enrolled_officer),
             color = TextoTerciario,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -252,10 +254,10 @@ private fun TarjetaIdentidad(identity: ProvisionedIdentity, apretado: Boolean) {
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(if (apretado) 8.dp else 12.dp))
-        FilaDato("TENANT", identity.tenant, apretado)
-        FilaDato("DEVICE", identity.deviceId, apretado)
-        FilaDato("INSTANCE", identity.appInstanceId, apretado)
-        FilaDato("RELEASE", identity.release, apretado)
+        FilaDato(stringResource(R.string.tenant), identity.tenant, apretado)
+        FilaDato(stringResource(R.string.device), identity.deviceId, apretado)
+        FilaDato(stringResource(R.string.instance), identity.appInstanceId, apretado)
+        FilaDato(stringResource(R.string.release), identity.release, apretado)
     }
 }
 
@@ -292,14 +294,14 @@ private fun Aviso(uiState: LockUiState, bloqueado: Boolean) {
         when {
             bloqueado -> {
                 Text(
-                    text = "TOO MANY ATTEMPTS",
+                    text = stringResource(R.string.too_many_attempts),
                     color = AmarilloAviso,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Try again in ${formatearCuentaAtras(uiState.lockoutSeconds)}",
+                    text = stringResource(R.string.try_again_in, formatearCuentaAtras(uiState.lockoutSeconds)),
                     color = TextoSecundario,
                     fontSize = 14.sp,
                     fontFamily = FontFamily.Monospace,
@@ -318,9 +320,9 @@ private fun Aviso(uiState: LockUiState, bloqueado: Boolean) {
                     // Se avisa solo cuando queda poco: contar los intentos desde
                     // el primer fallo pone nervioso sin necesidad.
                     text = if (uiState.attemptsLeft <= 2) {
-                        "${uiState.attemptsLeft} attempts left before temporary lockout"
+                        stringResource(R.string.attempts_left_before_temporary_lockout, uiState.attemptsLeft)
                     } else {
-                        "Check the PIN and try again"
+                        stringResource(R.string.check_the_pin_and_try_again)
                     },
                     color = TextoSecundario,
                     fontSize = 14.sp,

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.enrollment
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.util.Size
@@ -105,7 +107,7 @@ fun EscanerDeQr(onLeido: (String) -> Unit, onCancelar: () -> Unit) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "SCAN ENROLLMENT QR",
+                    text = stringResource(R.string.scan_enrollment_qr),
                     color = TextoPrincipal,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Black,
@@ -114,9 +116,9 @@ fun EscanerDeQr(onLeido: (String) -> Unit, onCancelar: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (denegado) {
-                        "Camera access is needed to read the QR. Allow it in the phone settings."
+                        stringResource(R.string.camera_access_is_needed_to_read_the_qr_a)
                     } else {
-                        "Point the camera at the QR your supervisor shows you in AeriaOne."
+                        stringResource(R.string.point_the_camera_at_the_qr_your_supervis)
                     },
                     color = if (denegado) RojoSuave else TextoSecundario,
                     fontSize = 15.sp,
@@ -136,7 +138,7 @@ fun EscanerDeQr(onLeido: (String) -> Unit, onCancelar: () -> Unit) {
                     .heightIn(min = 56.dp),
                 shape = RoundedCornerShape(12.dp),
             ) {
-                Text("CANCEL", color = TextoPrincipal, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(stringResource(R.string.cancel), color = TextoPrincipal, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
     }

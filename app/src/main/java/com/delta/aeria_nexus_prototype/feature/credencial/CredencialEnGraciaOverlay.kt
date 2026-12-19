@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.credencial
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -69,13 +71,13 @@ fun CredencialEnGraciaOverlay(visible: Boolean, margenSuperior: Dp = 0.dp) {
                 )
                 Column {
                     Text(
-                        text = "CREDENTIAL EXPIRED — KEEP RECORDING",
+                        text = stringResource(R.string.credential_expired_keep_recording),
                         color = AmbarRevision,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "The phone goes out of service when the recording stops",
+                        text = stringResource(R.string.the_phone_goes_out_of_service_when_the_r),
                         color = TextoSecundario,
                         fontSize = 12.sp,
                     )

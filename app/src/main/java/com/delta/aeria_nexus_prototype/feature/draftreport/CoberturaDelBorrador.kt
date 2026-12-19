@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.draftreport
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,18 +42,18 @@ fun CoberturaDelBorrador(
     CardSurface(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Evidence items used: ${cobertura.incluidas}",
+                text = stringResource(R.string.evidence_items_used, cobertura.incluidas),
                 color = TextoPrincipal,
                 fontSize = 14.sp,
             )
             cobertura.omitidas.forEach { pieza ->
-                LineaDeAviso("${pieza.evidenceId} (${pieza.tipo}) not analyzed: ${motivoLegible(pieza.motivo)}")
+                LineaDeAviso(stringResource(R.string.not_analyzed, pieza.evidenceId, pieza.tipo, motivoLegible(pieza.motivo)))
             }
             if (cobertura.avisoDeCustodia) {
-                LineaDeAviso("Some evidence does not match the hash declared by its device. Tell your supervisor.")
+                LineaDeAviso(stringResource(R.string.some_evidence_does_not_match_the_hash_de))
             }
             if (cobertura.pendientes > 0) {
-                LineaDeAviso("Not in this draft yet: ${cobertura.pendientes} new or updated evidence item(s).")
+                LineaDeAviso(stringResource(R.string.not_in_this_draft_yet_new_or_updated_evi, cobertura.pendientes))
             }
             aviso?.let { LineaDeAviso(it) }
             if (cobertura.sePuedeGenerar) {
@@ -60,7 +62,7 @@ fun CoberturaDelBorrador(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AzulPrimario),
                 ) {
-                    Text("Update draft", fontSize = 14.sp)
+                    Text(stringResource(R.string.update_draft), fontSize = 14.sp)
                 }
             }
         }
@@ -86,17 +88,18 @@ fun ConfirmarActualizacionDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Superficie,
-        title = { Text("Update the draft?") },
-        text = { Text("The new draft will replace this one and your edits will be lost.") },
+        title = { Text(stringResource(R.string.update_the_draft)) },
+        text = { Text(stringResource(R.string.the_new_draft_will_replace_this_one_and)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Update draft") }
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.update_draft)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Keep my edits") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep_my_edits)) }
         },
     )
 }
 
+@Composable
 private fun motivoLegible(motivo: String): String = when (motivo) {
     "unsupported_photo_format" -> "photo format not supported"
     "photo_too_large" -> "photo too large"
@@ -104,22 +107,23 @@ private fun motivoLegible(motivo: String): String = when (motivo) {
     "cannot_open_file" -> "the file could not be opened"
     "indexer_failed", "indexer_rejected", "indexer_upload_failed" -> "the recording could not be analyzed"
     "indexer_timeout" -> "the analysis took too long"
-    else -> "nothing usable was found"
+    else -> stringResource(R.string.nothing_usable_was_found)
 }
 
 /** Null cuando se acepta: entonces lo que se ve es el progreso del analisis. */
+@Composable
 fun mensajeDe(respuesta: RespuestaDeGenerar): String? = when (respuesta) {
     RespuestaDeGenerar.ACEPTADA -> null
     RespuestaDeGenerar.BLOQUEADO ->
-        "This report has already been approved or submitted and can't be generated again."
+        stringResource(R.string.this_report_has_already_been_approved_or)
     RespuestaDeGenerar.SIN_EVIDENCIA ->
-        "None of the uploaded evidence can be analyzed yet. Check that the uploads have finished."
+        stringResource(R.string.none_of_the_uploaded_evidence_can_be_ana)
     RespuestaDeGenerar.NO_SUBIDO ->
-        "AeriaOne has no evidence for this incident yet. Check that the upload has finished."
+        stringResource(R.string.aeriaone_has_no_evidence_for_this_incide)
     RespuestaDeGenerar.SIN_SESION ->
-        "Your AeriaOne session can't generate this report. Unlock the app again and retry."
+        stringResource(R.string.your_aeriaone_session_can_t_generate_thi)
     RespuestaDeGenerar.ERROR ->
-        "The analysis could not be started. Check the connection and try again."
+        stringResource(R.string.the_analysis_could_not_be_started_check)
 }
 
 @Preview

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.audit
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -66,17 +68,17 @@ private fun AuditLogContent(uiState: AuditLogUiState, onBack: () -> Unit, onReca
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextoPrincipal)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextoPrincipal)
             }
             Text(
-                text = "AUDIT LOG",
+                text = stringResource(R.string.audit_log),
                 modifier = Modifier.weight(1f),
                 color = TextoPrincipal,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Black,
             )
             IconButton(onClick = onRecargar, enabled = !uiState.cargando) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Verify again", tint = TextoSecundario)
+                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.verify_again), tint = TextoSecundario)
             }
         }
 
@@ -92,15 +94,13 @@ private fun AuditLogContent(uiState: AuditLogUiState, onBack: () -> Unit, onReca
                 item { uiState.integridad?.let { EstadoDeLaCadena(it) } }
                 if (uiState.filas.isEmpty()) {
                     item {
-                        Text("No events recorded yet.", color = TextoTerciario, fontSize = 14.sp)
+                        Text(stringResource(R.string.no_events_recorded_yet), color = TextoTerciario, fontSize = 14.sp)
                     }
                 }
                 items(uiState.filas, key = { it.orden }) { fila -> FilaEvento(fila) }
                 item {
                     Text(
-                        text = "Events are chained with a key that never leaves this phone: changing, " +
-                            "removing or reordering any of them breaks the chain. Cutting the end of " +
-                            "the log can only be detected by the server once the log is uploaded.",
+                        text = stringResource(R.string.events_are_chained_with_a_key_that_never),
                         modifier = Modifier.padding(vertical = 12.dp),
                         color = TextoTerciario,
                         fontSize = 12.sp,
@@ -135,16 +135,16 @@ private fun EstadoDeLaCadena(integridad: IntegridadDelDiario) {
         Spacer(Modifier.width(12.dp))
         Column {
             Text(
-                text = if (intacta) "CHAIN INTACT" else "CHAIN BROKEN AT EVENT #${integridad.rotaEn}",
+                text = if (intacta) stringResource(R.string.chain_intact) else stringResource(R.string.chain_broken_at_event, integridad.rotaEn ?: 0),
                 color = color,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Black,
             )
             Text(
                 text = if (intacta) {
-                    "${integridad.eventos} events verified"
+                    stringResource(R.string.events_verified, integridad.eventos)
                 } else {
-                    "${integridad.motivo}. ${integridad.eventos} events before it are valid."
+                    stringResource(R.string.events_before_it_are_valid, integridad.motivo.orEmpty(), integridad.eventos)
                 },
                 color = TextoSecundario,
                 fontSize = 13.sp,
@@ -184,7 +184,7 @@ private fun FilaEvento(fila: FilaDeAuditoria) {
                 )
             }
             Text(
-                text = fila.familia + (fila.sesion?.let { "  ·  session $it" } ?: ""),
+                text = fila.familia + (fila.sesion?.let { stringResource(R.string.session, it) } ?: ""),
                 modifier = Modifier.padding(top = 4.dp),
                 color = AzulClaro,
                 fontSize = 11.sp,

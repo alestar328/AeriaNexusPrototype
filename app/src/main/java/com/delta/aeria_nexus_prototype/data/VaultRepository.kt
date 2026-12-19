@@ -204,6 +204,7 @@ class VaultRepository(
         const val DECRYPTED_FOLDER = "vault"
         const val BODYCAM = LocalEvidenceRepository.BODYCAM_TRANSCRIPTS_SUBFOLDER
 
-        val FORMATO_FECHA = SimpleDateFormat("dd MMM yyyy · HH:mm", Locale.US)
+        // Solo para pantalla: el mes sale en el idioma del aparato.
+        val FORMATO_FECHA get() = SimpleDateFormat("dd MMM yyyy · HH:mm", Locale.getDefault())
     }
 }

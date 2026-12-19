@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.enrollment
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,7 +45,7 @@ fun FormularioDelAgente(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "OFFICER ID",
+            text = stringResource(R.string.officer_id),
             color = TextoPrincipal,
             fontSize = 20.sp,
             fontWeight = FontWeight.Black,
@@ -51,8 +53,7 @@ fun FormularioDelAgente(
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "This phone is enrolled. Type the full AeriaOne ID your administrator " +
-                "gave you, exactly as shown on the panel.",
+            text = stringResource(R.string.this_phone_is_enrolled_type_the_full_aer),
             color = TextoSecundario,
             fontSize = 15.sp,
             lineHeight = 22.sp,
@@ -62,7 +63,7 @@ fun FormularioDelAgente(
             value = agenteId,
             onValueChange = onAgenteIdChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("name.aeriaone.com", color = TextoDeshabilitado) },
+            placeholder = { Text(stringResource(R.string.name_aeriaone_com), color = TextoDeshabilitado) },
             singleLine = true,
             isError = error != null,
             shape = RoundedCornerShape(12.dp),

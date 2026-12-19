@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.enrollment
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,7 +85,7 @@ private fun EnrollmentContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "AERIA NEXUS",
+            text = stringResource(R.string.aeria_nexus),
             color = TextoTerciario,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
@@ -146,9 +148,9 @@ private fun EnrollmentContent(
 private fun BotonSecundario(uiState: EnrollmentUiState, onEscanear: () -> Unit, onSinQr: () -> Unit) {
     val (texto, accion) = when {
         uiState.pideQrNuevo -> return
-        uiState.pideAgente -> "SCAN ENROLLMENT QR" to onEscanear
-        uiState.hayQr -> "SCAN A DIFFERENT QR" to onEscanear
-        uiState.permiteSinQr -> "ENROLL WITHOUT QR (DEBUG)" to onSinQr
+        uiState.pideAgente -> stringResource(R.string.scan_enrollment_qr) to onEscanear
+        uiState.hayQr -> stringResource(R.string.scan_a_different_qr) to onEscanear
+        uiState.permiteSinQr -> stringResource(R.string.enroll_without_qr_debug) to onSinQr
         else -> return
     }
     TextButton(onClick = accion, modifier = Modifier.fillMaxWidth()) {
@@ -166,7 +168,7 @@ private fun Presentacion(mensajeError: String?, hayQr: Boolean, soloFaltaAgente:
     )
     Spacer(Modifier.height(20.dp))
     Text(
-        text = if (soloFaltaAgente) "NO OFFICER ON THIS PHONE" else "DEVICE NOT ENROLLED",
+        text = if (soloFaltaAgente) stringResource(R.string.no_officer_on_this_phone) else stringResource(R.string.device_not_enrolled),
         color = TextoPrincipal,
         fontSize = 22.sp,
         fontWeight = FontWeight.Black,
@@ -177,12 +179,9 @@ private fun Presentacion(mensajeError: String?, hayQr: Boolean, soloFaltaAgente:
         // Tras retirar a un agente dado de baja el telefono sigue de alta: decir que
         // no lo esta haria pensar que hay que reinstalar.
         text = if (soloFaltaAgente) {
-            "This phone is still enrolled with AeriaOne, but no officer is assigned to it. " +
-                "Ask your supervisor for the enrollment QR of the officer who will use it, " +
-                "then scan it."
+            stringResource(R.string.this_phone_is_still_enrolled_with_aeriao)
         } else {
-            "This phone has not been enrolled for duty use. Installing Aeria Nexus " +
-                "does not by itself grant access to AeriaOne."
+            stringResource(R.string.this_phone_has_not_been_enrolled_for_dut)
         },
         color = TextoSecundario,
         fontSize = 15.sp,
@@ -191,8 +190,7 @@ private fun Presentacion(mensajeError: String?, hayQr: Boolean, soloFaltaAgente:
     if (!hayQr) {
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Ask your supervisor to show your enrollment QR in AeriaOne, then scan it. " +
-                "After that you only choose your PIN.",
+            text = stringResource(R.string.ask_your_supervisor_to_show_your_enrollm),
             color = TextoPrincipal,
             fontSize = 15.sp,
             lineHeight = 22.sp,
@@ -202,9 +200,7 @@ private fun Presentacion(mensajeError: String?, hayQr: Boolean, soloFaltaAgente:
     Text(
         // El telefono es del agente. Decirlo antes de empezar, no en una politica
         // que nadie lee: es el "privacy boundary" del paso 19 del workflow.
-        text = "Enrollment reads the phone model, its Android version and its security " +
-            "features, and creates a key that never leaves this device. Your personal " +
-            "apps, files and messages are outside AeriaOne.",
+        text = stringResource(R.string.enrollment_reads_the_phone_model_its_and),
         color = TextoTerciario,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -239,18 +235,20 @@ private fun ListaDePasos(uiState: EnrollmentUiState) {
     }
 }
 
+@Composable
 private fun textoDelBoton(uiState: EnrollmentUiState): String = when {
-    uiState.pideAgente -> "CONTINUE"
-    uiState.pideQrNuevo -> "SCAN NEW QR"
-    !uiState.hayQr -> "SCAN ENROLLMENT QR"
-    uiState.mensajeError != null -> "TRY AGAIN"
-    else -> "ENROLL THIS PHONE"
+    uiState.pideAgente -> stringResource(R.string.continue_texto)
+    uiState.pideQrNuevo -> stringResource(R.string.scan_new_qr)
+    !uiState.hayQr -> stringResource(R.string.scan_enrollment_qr)
+    uiState.mensajeError != null -> stringResource(R.string.try_again)
+    else -> stringResource(R.string.enroll_this_phone)
 }
 
+@Composable
 private fun tituloDe(uiState: EnrollmentUiState): String = when {
-    uiState.mensajeError != null -> "ENROLLMENT FAILED"
-    uiState.fase == FaseAlta.TERMINAL -> "ENROLLING DEVICE"
-    else -> "ENROLLING OFFICER"
+    uiState.mensajeError != null -> stringResource(R.string.enrollment_failed)
+    uiState.fase == FaseAlta.TERMINAL -> stringResource(R.string.enrolling_device)
+    else -> stringResource(R.string.enrolling_officer)
 }
 
 @Preview(name = "Sin dar de alta", showBackground = true, backgroundColor = 0xFF080B12, heightDp = 800)

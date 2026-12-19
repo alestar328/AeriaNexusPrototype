@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.map
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.AgentesEnTurno
@@ -337,7 +339,7 @@ class MapViewModel(
             latitude = latitude,
             longitude = longitude,
             isStale = sinSenal,
-            lastSeenLabel = if (sinSenal) "Last seen: ${formatClock(lastSeenMillis)}" else "",
+            lastSeenLabel = if (sinSenal) tx(R.string.last_seen, formatClock(lastSeenMillis)) else "",
             sosTelefonoUid = uid.takeIf { it in alertas },
             sosBodycamUid = bodycamUid?.takeIf { it in alertas },
             ficha = fichas[uid] ?: bodycamUid?.let { fichas[it] },
@@ -360,10 +362,10 @@ class MapViewModel(
 
     private fun SosDelBackend.toHistoryItem(): SosHistoryItem {
         val finTexto = when {
-            live -> "Active"
-            stoppedAtMillis == null -> "No end recorded"
+            live -> tx(R.string.active)
+            stoppedAtMillis == null -> tx(R.string.no_end_recorded)
             reason == "signal_lost" -> "Signal lost ${formatClock(stoppedAtMillis)}"
-            else -> "Ended ${formatClock(stoppedAtMillis)}"
+            else -> tx(R.string.ended, formatClock(stoppedAtMillis))
         }
         return SosHistoryItem(
             key = sosId,
@@ -386,18 +388,18 @@ class MapViewModel(
             else -> uid in uidsEnSos
         }
         val finTexto = when {
-            activo -> "Active"
-            fin == FinDeSos.TERMINADO && finMillis != null -> "Ended ${formatClock(finMillis)}"
-            fin == FinDeSos.SENAL_PERDIDA && finMillis != null -> "Signal lost ${formatClock(finMillis)}"
-            else -> "No end recorded"
+            activo -> tx(R.string.active)
+            fin == FinDeSos.TERMINADO && finMillis != null -> tx(R.string.ended, formatClock(finMillis))
+            fin == FinDeSos.SENAL_PERDIDA && finMillis != null -> tx(R.string.signal_lost, formatClock(finMillis))
+            else -> tx(R.string.no_end_recorded)
         }
         return SosHistoryItem(
             key = clave,
             officer = officer,
             sourceLabel = when (origen) {
-                OrigenSos.ESTE_TELEFONO -> "This phone"
-                OrigenSos.TELEFONO -> "Phone"
-                OrigenSos.BODYCAM -> "Bodycam"
+                OrigenSos.ESTE_TELEFONO -> tx(R.string.this_phone)
+                OrigenSos.TELEFONO -> tx(R.string.phone_2)
+                OrigenSos.BODYCAM -> tx(R.string.bodycam_3)
             },
             dateLabel = formatDate(inicioMillis),
             startLabel = formatClock(inicioMillis),
@@ -409,7 +411,7 @@ class MapViewModel(
     private fun formatDate(millis: Long): String =
         Instant.ofEpochMilli(millis)
             .atZone(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH))
+            .format(DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.getDefault()))
 
     private fun formatClock(millis: Long): String =
         Instant.ofEpochMilli(millis)

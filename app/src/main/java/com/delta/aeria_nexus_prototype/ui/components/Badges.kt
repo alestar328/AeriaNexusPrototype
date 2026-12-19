@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -107,17 +110,17 @@ fun confidenceColor(confidence: ConfidenceLevel): Color = when (confidence) {
 
 @Composable
 fun StatusBadge(status: IncidentStatus, modifier: Modifier = Modifier) {
-    TextBadge(text = status.label, color = statusColor(status), modifier = modifier, showDot = true)
+    TextBadge(text = status.texto(), color = statusColor(status), modifier = modifier, showDot = true)
 }
 
 @Composable
 fun SyncBadge(sync: SyncState, modifier: Modifier = Modifier) {
-    TextBadge(text = sync.label, color = syncColor(sync), modifier = modifier)
+    TextBadge(text = sync.texto(), color = syncColor(sync), modifier = modifier)
 }
 
 @Composable
 fun PriorityBadge(priority: Priority, modifier: Modifier = Modifier) {
-    TextBadge(text = priority.label, color = priorityColor(priority), modifier = modifier)
+    TextBadge(text = priority.texto(), color = priorityColor(priority), modifier = modifier)
 }
 
 /** Insignia del dispositivo de captura: Falcon Lens azul, Falcon Core cian, telefono gris. */
@@ -128,7 +131,7 @@ fun SourceBadge(source: EvidenceSource, modifier: Modifier = Modifier) {
         EvidenceSource.FALCON_CORE -> CianFalconCore
         EvidenceSource.PHONE -> TextoSecundario
     }
-    TextBadge(text = source.label, color = color, modifier = modifier, showDot = true)
+    TextBadge(text = source.texto(), color = color, modifier = modifier, showDot = true)
 }
 
 /** Insignia corta de dispositivo (FC, FL o AN) usada en tarjetas de video. */

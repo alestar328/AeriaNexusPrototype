@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.enrollment
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.identity.AlmacenDeInvitacion
@@ -227,7 +229,7 @@ class EnrollmentViewModel(
                 instalarIdentidadDelTerminal(alta)
                 if (invitacion != null) enrolarAgente(invitacion.userId) else pedirAgente()
             } catch (e: Exception) {
-                marcarFalloEnPasoActual(e.message ?: "Unexpected error")
+                marcarFalloEnPasoActual(e.message ?: tx(R.string.unexpected_error))
             }
         }
     }
@@ -238,8 +240,7 @@ class EnrollmentViewModel(
         val atributos = withContext(Dispatchers.IO) { enrollment.atributos() }
         hecho(
             DATOS,
-            "${atributos.manufacturer} ${atributos.model} · Android ${atributos.androidRelease} · " +
-                "patch ${atributos.securityPatch}",
+            tx(R.string.android_patch, atributos.manufacturer, atributos.model, atributos.androidRelease, atributos.securityPatch),
         )
         return atributos
     }
@@ -250,16 +251,16 @@ class EnrollmentViewModel(
         val postura = withContext(Dispatchers.IO) { enrollment.postura() }
         when {
             !postura.keystoreDisponible ->
-                throw IllegalStateException("This phone has no Android Keystore")
+                throw IllegalStateException(tx(R.string.this_phone_has_no_android_keystore))
 
             postura.indiciosDeManipulacion.isNotEmpty() -> aviso(
                 POSTURA,
-                "Reported to AeriaOne: " + postura.indiciosDeManipulacion.joinToString(", "),
+                tx(R.string.reported_to_aeriaone) + postura.indiciosDeManipulacion.joinToString(", "),
             )
 
-            postura.esEmulador -> aviso(POSTURA, "Reported to AeriaOne: emulator")
+            postura.esEmulador -> aviso(POSTURA, tx(R.string.reported_to_aeriaone_emulator))
 
-            else -> hecho(POSTURA, "Keystore available · no tampering indicators found")
+            else -> hecho(POSTURA, tx(R.string.keystore_available_no_tampering_indicato))
         }
         return postura
     }
@@ -277,9 +278,9 @@ class EnrollmentViewModel(
         val resultado = withContext(Dispatchers.Default) { enrollment.generarClave(reto.nonce) }
         val atestacion = enrollment.certificadosDeAtestacion()
         val sufijo = if (atestacion <= 1) {
-            " · no attestation"
+            tx(R.string.no_attestation)
         } else {
-            " · attestation chain of $atestacion, challenged by ${reto.emisor}"
+            tx(R.string.attestation_chain_of_challenged_by, atestacion, reto.emisor)
         }
         describirNivelDeClave(CLAVE, resultado.nivel, sufijo)
     }
@@ -300,7 +301,7 @@ class EnrollmentViewModel(
     ): AltaDeTerminal {
         enCurso(ENTREGA)
         val alta = withContext(Dispatchers.IO) { iam.enrolarTerminal(csr, atributos, postura) }
-        hecho(ENTREGA, "Certificate issued by AeriaOne")
+        hecho(ENTREGA, tx(R.string.certificate_issued_by_aeriaone))
         return alta
     }
 
@@ -312,13 +313,13 @@ class EnrollmentViewModel(
     private suspend fun comprobarServidor(alta: AltaDeTerminal, invitacion: InvitacionDeAlta?) {
         enCurso(SERVIDOR)
         if (invitacion == null) {
-            aviso(SERVIDOR, "Not checked: enrolled without QR (debug, upload.conf)")
+            aviso(SERVIDOR, tx(R.string.not_checked_enrolled_without_qr_debug_up))
             return
         }
         withContext(Dispatchers.Default) {
             invitacion.comprobarCaDeTerminales(alta.anclaDePerifericosPem, alta.cadenaPem)
         }
-        hecho(SERVIDOR, "CA fingerprint and signature match the enrollment QR")
+        hecho(SERVIDOR, tx(R.string.ca_fingerprint_and_signature_match_the_e))
     }
 
     /** Pasos 8 y 15: se adopta el Device ID asignado y se instala el certificado. */
@@ -337,8 +338,8 @@ class EnrollmentViewModel(
         // La camara recibe el CN del certificado y AeriaOne el device_id: si no coinciden,
         // la atadura y la sesion hablan de dos terminales. Se avisa sin frenar el alta.
         val coincide = ClaveEnKeystore.terminal.commonNameDelCertificado() == alta.deviceId
-        val aviso = if (coincide) "" else " · WARNING: certificate name differs, tell support"
-        hecho(IDENTIDAD, "${alta.deviceId} · assigned by AeriaOne$aviso")
+        val aviso = if (coincide) "" else tx(R.string.warning_certificate_name_differs_tell_su)
+        hecho(IDENTIDAD, tx(R.string.assigned_by_aeriaone, alta.deviceId, aviso))
     }
 
     /**
@@ -417,12 +418,11 @@ class EnrollmentViewModel(
         // tiene que autorizar un admin (iam-session.md §4.2). Con el alta por QR, el
         // permiso ES un QR nuevo (§4.4).
         "reenrollment_not_authorized" ->
-            "This officer ID has already been enrolled. Ask your supervisor for a new " +
-                "enrollment QR for this phone."
+            tx(R.string.this_officer_id_has_already_been_enrolle)
         // §4.4: el QR ya no vale. Reintentar no lo arregla: hace falta otro.
         "enrollment_code_invalid", "enrollment_code_expired", "enrollment_code_required" ->
-            "This enrollment QR is no longer valid. Ask your supervisor for a new QR."
-        else -> e.message ?: "Unexpected error"
+            tx(R.string.this_enrollment_qr_is_no_longer_valid_as)
+        else -> e.message ?: tx(R.string.unexpected_error)
     }
 
     /**
@@ -434,10 +434,10 @@ class EnrollmentViewModel(
         val ahora = System.currentTimeMillis()
         when {
             invitacion == null ->
-                aviso(AGENTE_IDENTIDAD, "$userId · typed by the officer, must exist in AeriaOne")
+                aviso(AGENTE_IDENTIDAD, tx(R.string.typed_by_the_officer_must_exist_in_aeria, userId))
             invitacion.codigo != null && invitacion.caducaEnMillis in 1 until ahora ->
-                aviso(AGENTE_IDENTIDAD, "$userId · from the enrollment QR, which may have expired")
-            else -> hecho(AGENTE_IDENTIDAD, "$userId · from the enrollment QR")
+                aviso(AGENTE_IDENTIDAD, tx(R.string.from_the_enrollment_qr_which_may_have_ex, userId))
+            else -> hecho(AGENTE_IDENTIDAD, tx(R.string.from_the_enrollment_qr, userId))
         }
     }
 
@@ -445,7 +445,7 @@ class EnrollmentViewModel(
     private suspend fun generarClaveDelAgente(userId: String) {
         enCurso(AGENTE_CLAVE)
         val nivel = withContext(Dispatchers.Default) { credential.generarClave(userId) }
-        describirNivelDeClave(AGENTE_CLAVE, nivel, sufijo = " · separate from the device key")
+        describirNivelDeClave(AGENTE_CLAVE, nivel, sufijo = tx(R.string.separate_from_the_device_key))
     }
 
     /** Paso 7. */
@@ -485,19 +485,19 @@ class EnrollmentViewModel(
             alta.claveDeEvidencia?.let(enrollment::guardarClaveDeEvidencia)
             alta
         }
-        hecho(AGENTE_ENTREGA, "Issued by AeriaOne · bound to $deviceId")
+        hecho(AGENTE_ENTREGA, tx(R.string.issued_by_aeriaone_bound_to, deviceId))
         identity.credencialCompletada(userId, alta.perfil)
     }
 
     private fun describirNivelDeClave(indice: Int, nivel: NivelClave, sufijo: String) {
         when (nivel) {
-            NivelClave.STRONGBOX -> hecho(indice, "StrongBox — dedicated chip$sufijo")
-            NivelClave.TEE -> hecho(indice, "Trusted execution environment$sufijo")
+            NivelClave.STRONGBOX -> hecho(indice, tx(R.string.strongbox_dedicated_chip, sufijo))
+            NivelClave.TEE -> hecho(indice, tx(R.string.trusted_execution_environment, sufijo))
             // Una clave en software no identifica a nadie: cualquiera que saque una
             // copia del telefono se la lleva. Se informa y sigue, porque aceptarla o
             // no es politica del backend, no nuestra.
-            NivelClave.SOFTWARE -> aviso(indice, "Software only — reported to AeriaOne$sufijo")
-            NivelClave.DESCONOCIDO -> aviso(indice, "Protection level unknown$sufijo")
+            NivelClave.SOFTWARE -> aviso(indice, tx(R.string.software_only_reported_to_aeriaone, sufijo))
+            NivelClave.DESCONOCIDO -> aviso(indice, tx(R.string.protection_level_unknown, sufijo))
         }
     }
 
@@ -536,8 +536,8 @@ class EnrollmentViewModel(
         /** La misma regla que aplica el panel al dar de alta (iam-session.md §9.1). */
         private val FORMATO_DE_AGENTE = Regex("[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]")
 
-        const val ERROR_DE_FORMATO =
-            "Use 3 to 63 letters, digits, dots and hyphens, starting and ending with a letter or digit."
+        val ERROR_DE_FORMATO get() =
+            tx(R.string.use_3_to_63_letters_digits_dots_and_hyph)
 
         private const val DATOS = 0
         private const val POSTURA = 1
@@ -571,18 +571,18 @@ class EnrollmentViewModel(
 }
 
 private val PASOS_TERMINAL = listOf(
-    PasoAlta("Device information"),
-    PasoAlta("Security posture"),
-    PasoAlta("Key pair in secure hardware"),
-    PasoAlta("Certificate request"),
-    PasoAlta("Submit to AeriaOne"),
-    PasoAlta("Verify AeriaOne server"),
-    PasoAlta("Device identity"),
+    PasoAlta(tx(R.string.device_information)),
+    PasoAlta(tx(R.string.security_posture)),
+    PasoAlta(tx(R.string.key_pair_in_secure_hardware)),
+    PasoAlta(tx(R.string.certificate_request)),
+    PasoAlta(tx(R.string.submit_to_aeriaone)),
+    PasoAlta(tx(R.string.verify_aeriaone_server)),
+    PasoAlta(tx(R.string.device_identity)),
 )
 
 private val PASOS_AGENTE = listOf(
-    PasoAlta("Officer identity"),
-    PasoAlta("Officer key pair in secure hardware"),
-    PasoAlta("Certificate request"),
-    PasoAlta("Submit to AeriaOne"),
+    PasoAlta(tx(R.string.officer_identity)),
+    PasoAlta(tx(R.string.officer_key_pair_in_secure_hardware)),
+    PasoAlta(tx(R.string.certificate_request)),
+    PasoAlta(tx(R.string.submit_to_aeriaone)),
 )

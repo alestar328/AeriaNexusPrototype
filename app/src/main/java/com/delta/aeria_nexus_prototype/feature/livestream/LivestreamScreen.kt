@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.livestream
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.view.TextureView
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -174,12 +176,12 @@ private fun TopBar(
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.back),
                 tint = Color.White,
             )
         }
         Spacer(Modifier.width(12.dp))
-        LiveBadge(text = if (isBroadcaster) "SOS BROADCASTING" else "LIVE — EMERGENCY")
+        LiveBadge(text = if (isBroadcaster) stringResource(R.string.sos_broadcasting) else stringResource(R.string.live_emergency))
         Spacer(Modifier.weight(1f))
         accionDerecha()
     }
@@ -242,7 +244,7 @@ private fun AgentInfoCard(agent: AgentIdCard, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(6.dp))
         // Lo que AeriaOne no da (el grupo sanguineo, hoy) no se pinta vacio.
-        listOf("Badge" to agent.badgeNumber, "Rank" to agent.rank, "Blood type" to agent.bloodType)
+        listOf(stringResource(R.string.badge) to agent.badgeNumber, stringResource(R.string.rank) to agent.rank, stringResource(R.string.blood_type) to agent.bloodType)
             .filter { (_, valor) -> valor.isNotBlank() }
             .forEach { (etiqueta, valor) -> AgentDataRow(label = etiqueta, value = valor) }
     }
@@ -276,7 +278,7 @@ private fun SignalCutNotice(
     val posicion = if (latitude != null && longitude != null) {
         "%.5f, %.5f".format(latitude, longitude)
     } else {
-        "unknown"
+        stringResource(R.string.unknown)
     }
 
     Column(
@@ -288,7 +290,7 @@ private fun SignalCutNotice(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "SIGNAL CUT",
+            text = stringResource(R.string.signal_cut),
             color = RojoCritico,
             fontSize = 20.sp,
             fontWeight = FontWeight.Black,
@@ -296,7 +298,7 @@ private fun SignalCutNotice(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "The agent cut the signal at $hora\nLast location: $posicion",
+            text = stringResource(R.string.the_agent_cut_the_signal_at_last_locatio, hora, posicion),
             color = TextoSecundario,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
@@ -309,7 +311,7 @@ private fun SignalCutNotice(
                 .clickable(onClick = onClose)
                 .padding(horizontal = 28.dp, vertical = 10.dp),
         ) {
-            Text("Close", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.close), color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }

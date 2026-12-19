@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.lock
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,7 +78,7 @@ fun TrustBlockedScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "AERIA NEXUS",
+            text = stringResource(R.string.aeria_nexus),
             color = TextoTerciario,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
@@ -132,7 +134,7 @@ fun TrustBlockedScreen(
             ) {
                 Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("TRY AGAIN", fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(stringResource(R.string.try_again), fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
     }
@@ -151,17 +153,17 @@ private fun TarjetaReferencia(identity: ProvisionedIdentity) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = "QUOTE THIS WHEN YOU CALL",
+            text = stringResource(R.string.quote_this_when_you_call),
             color = TextoTerciario,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp,
         )
         Spacer(Modifier.height(4.dp))
-        FilaReferencia("OFFICER", identity.userId)
-        FilaReferencia("DEVICE", identity.deviceId)
-        FilaReferencia("INSTANCE", identity.appInstanceId)
-        FilaReferencia("RELEASE", identity.release)
+        FilaReferencia(stringResource(R.string.officer), identity.userId)
+        FilaReferencia(stringResource(R.string.device), identity.deviceId)
+        FilaReferencia(stringResource(R.string.instance), identity.appInstanceId)
+        FilaReferencia(stringResource(R.string.release), identity.release)
     }
 }
 

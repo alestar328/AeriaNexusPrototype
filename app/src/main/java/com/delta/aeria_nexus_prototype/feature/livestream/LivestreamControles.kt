@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.livestream
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,7 +55,7 @@ fun ControlesDelEmisor(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BotonConmutador(
                 icono = if (microCerrado) Icons.Filled.MicOff else Icons.Filled.Mic,
-                texto = if (microCerrado) "MIC OFF" else "MIC ON",
+                texto = if (microCerrado) stringResource(R.string.mic_off) else stringResource(R.string.mic_on),
                 cortado = microCerrado,
                 onClick = onAlternarMicro,
                 modifier = Modifier.weight(1f),
@@ -66,7 +68,7 @@ fun ControlesDelEmisor(
                 },
                 // Cortos a proposito: a media anchura un texto mas largo se parte en
                 // dos lineas y deja de leerse de un vistazo.
-                texto = if (entranteSilenciado) "OTHERS OFF" else "OTHERS ON",
+                texto = if (entranteSilenciado) stringResource(R.string.others_off) else stringResource(R.string.others_on),
                 cortado = entranteSilenciado,
                 onClick = onAlternarEntrante,
                 modifier = Modifier.weight(1f),
@@ -81,7 +83,7 @@ fun ControlesDelEmisor(
 fun BotonSilenciarDirecto(silenciado: Boolean, onClick: () -> Unit) {
     BotonConmutador(
         icono = if (silenciado) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-        texto = if (silenciado) "MUTED" else "SOUND ON",
+        texto = if (silenciado) stringResource(R.string.muted) else stringResource(R.string.sound_on),
         cortado = silenciado,
         onClick = onClick,
     )
@@ -131,7 +133,7 @@ private fun CancelSosButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "CANCEL SOS",
+            text = stringResource(R.string.cancel_sos),
             color = Color.White,
             fontSize = 17.sp,
             fontWeight = FontWeight.Black,

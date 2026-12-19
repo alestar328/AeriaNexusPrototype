@@ -1,5 +1,9 @@
 package com.delta.aeria_nexus_prototype.feature.incidentlist
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import androidx.compose.ui.res.pluralStringResource
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -106,14 +110,14 @@ private fun ListHeader(needsReviewCount: Int) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                text = "AERIA NEXUS",
+                text = stringResource(R.string.aeria_nexus),
                 color = TextoTerciario,
                 fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace,
                 letterSpacing = 3.sp,
             )
             Text(
-                text = "INCIDENTS",
+                text = stringResource(R.string.incidents),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
@@ -135,7 +139,7 @@ private fun ListHeader(needsReviewCount: Int) {
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "$needsReviewCount need review",
+                    text = stringResource(R.string.need_review, needsReviewCount),
                     color = AmbarRevision,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -151,7 +155,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("Search incidents...", color = TextoDeshabilitado) },
+        placeholder = { Text(stringResource(R.string.search_incidents), color = TextoDeshabilitado) },
         leadingIcon = {
             Icon(Icons.Filled.Search, contentDescription = null, tint = TextoTerciario)
         },
@@ -188,7 +192,7 @@ private fun FilterTabs(selected: StatusFilter, onFilterChange: (StatusFilter) ->
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = filtro.label,
+                    text = filtro.texto(),
                     color = if (activo) Color.White else TextoTerciario,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -214,7 +218,7 @@ private fun EmptyListMessage() {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "No incidents found",
+            text = stringResource(R.string.no_incidents_found),
             color = TextoTerciario,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
@@ -278,10 +282,9 @@ private fun IncidentCard(incident: OfficerIncident, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CountChip("${incident.evidenceCount} Evidence")
+                CountChip(stringResource(R.string.evidence_3, incident.evidenceCount))
                 if (incident.witnessCount > 0) {
-                    val plural = if (incident.witnessCount > 1) "es" else ""
-                    CountChip("${incident.witnessCount} Witness$plural")
+                    CountChip(pluralStringResource(R.plurals.testigos, incident.witnessCount, incident.witnessCount))
                 }
                 SyncBadge(incident.sync)
             }

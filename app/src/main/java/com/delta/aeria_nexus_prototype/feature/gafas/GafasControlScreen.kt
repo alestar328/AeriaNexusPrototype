@@ -1,5 +1,6 @@
 package com.delta.aeria_nexus_prototype.feature.gafas
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -157,7 +158,7 @@ private fun GafasControlContent(
         if (uiState.control == GafasControlState.LISTO) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DeviceActionButton(
-                    label = "PHOTO",
+                    label = stringResource(R.string.photo),
                     sublabel = "Saved on the FalconOne",
                     icon = Icons.Filled.CameraAlt,
                     accentColor = AzulClaro,
@@ -165,11 +166,11 @@ private fun GafasControlContent(
                     modifier = Modifier.weight(1f),
                 )
                 DeviceActionButton(
-                    label = if (uiState.grabando) "STOP" else "RECORD",
+                    label = if (uiState.grabando) stringResource(R.string.stop) else stringResource(R.string.record),
                     sublabel = if (uiState.grabando) {
-                        "No downloads while recording"
+                        stringResource(R.string.no_downloads_while_recording)
                     } else {
-                        "Local only, no alert"
+                        stringResource(R.string.local_only_no_alert)
                     },
                     icon = Icons.Filled.Videocam,
                     accentColor = if (uiState.grabando) RojoCritico else VerdeOk,
@@ -205,7 +206,7 @@ private fun TarjetaDePendientes(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = if (pendientes == 1) "1 VIDEO TO RETRIEVE" else "$pendientes VIDEOS TO RETRIEVE",
+                text = if (pendientes == 1) stringResource(R.string.t_1_video_to_retrieve) else stringResource(R.string.videos_to_retrieve, pendientes),
                 color = AmarilloAviso,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -217,7 +218,7 @@ private fun TarjetaDePendientes(
             )
             if (pendientes > 0 && descarga !is EstadoDescarga.Trayendo) {
                 DeviceActionButton(
-                    label = "RETRIEVE TO PHONE",
+                    label = stringResource(R.string.retrieve_to_phone),
                     sublabel = "Turns on the FalconOne Wi-Fi",
                     icon = Icons.Filled.CloudDownload,
                     accentColor = if (puedeTraer) AzulPrimario else TextoTerciario,
@@ -229,23 +230,24 @@ private fun TarjetaDePendientes(
     }
 }
 
+@Composable
 private fun textoDeDescarga(descarga: EstadoDescarga, puedeTraer: Boolean): String = when (descarga) {
     is EstadoDescarga.Parada ->
         if (puedeTraer) {
-            "They are on the FalconOne card. Encrypted on arrival in the vault."
+            stringResource(R.string.they_are_on_the_falconone_card_encrypted)
         } else {
-            "Please wait: cannot retrieve while recording."
+            stringResource(R.string.please_wait_cannot_retrieve_while_record)
         }
 
-    is EstadoDescarga.EncendiendoWifi -> "Turning on the FalconOne Wi-Fi..."
-    is EstadoDescarga.Uniendose -> "Joining the FalconOne Wi-Fi..."
+    is EstadoDescarga.EncendiendoWifi -> stringResource(R.string.turning_on_the_falconone_wi_fi)
+    is EstadoDescarga.Uniendose -> stringResource(R.string.joining_the_falconone_wi_fi)
     is EstadoDescarga.Trayendo ->
-        "Retrieving ${descarga.hecho + 1} of ${descarga.total}: ${descarga.nombre}"
+        stringResource(R.string.retrieving_of, descarga.hecho + 1, descarga.total, descarga.nombre)
 
     is EstadoDescarga.Terminada -> if (descarga.fallados == 0) {
-        "Done: ${descarga.traidos} in the vault, uncategorized."
+        stringResource(R.string.done_in_the_vault_uncategorized, descarga.traidos)
     } else {
-        "${descarga.traidos} in the vault, ${descarga.fallados} not retrieved. Try again."
+        stringResource(R.string.in_the_vault_not_retrieved_try_again, descarga.traidos, descarga.fallados)
     }
 
     is EstadoDescarga.Fallo -> descarga.motivo
@@ -264,14 +266,14 @@ private fun Cabecera(onBack: () -> Unit) {
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.volver),
                 tint = Color.White,
             )
         }
         Spacer(Modifier.width(12.dp))
         Column {
             Text(
-                text = "FALCON ONE",
+                text = stringResource(R.string.falcon_one),
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
@@ -289,10 +291,10 @@ private fun Cabecera(onBack: () -> Unit) {
 @Composable
 private fun TarjetaDeEstado(uiState: GafasControlUiState, onCambiarGafas: () -> Unit) {
     val (colorMando, textoMando) = when (uiState.control) {
-        GafasControlState.LISTO -> VerdeOk to "CONTROL READY"
-        GafasControlState.CONECTANDO -> AmarilloAviso to "CONNECTING…"
-        GafasControlState.ERROR -> RojoCritico to "NO CONTROL"
-        GafasControlState.DESCONECTADO -> TextoTerciario to "DISCONNECTED"
+        GafasControlState.LISTO -> VerdeOk to stringResource(R.string.control_ready)
+        GafasControlState.CONECTANDO -> AmarilloAviso to stringResource(R.string.connecting)
+        GafasControlState.ERROR -> RojoCritico to stringResource(R.string.no_control)
+        GafasControlState.DESCONECTADO -> TextoTerciario to stringResource(R.string.disconnected)
     }
 
     CardSurface(modifier = Modifier.fillMaxWidth()) {
@@ -314,7 +316,7 @@ private fun TarjetaDeEstado(uiState: GafasControlUiState, onCambiarGafas: () -> 
                 Spacer(Modifier.weight(1f))
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.icon_eyeglasses),
-                    contentDescription = "FalconOne Bluetooth link",
+                    contentDescription = stringResource(R.string.falconone_bluetooth_link),
                     tint = if (uiState.enlace == GafasState.CONNECTED) VerdeOk else TextoTerciario,
                     modifier = Modifier.size(18.dp),
                 )
@@ -325,7 +327,7 @@ private fun TarjetaDeEstado(uiState: GafasControlUiState, onCambiarGafas: () -> 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = uiState.gafasElegidas?.nombre ?: "No glasses chosen",
+                    text = uiState.gafasElegidas?.nombre ?: stringResource(R.string.no_glasses_chosen),
                     modifier = Modifier.weight(1f),
                     color = if (uiState.gafasElegidas != null) TextoSecundario else AmarilloAviso,
                     fontSize = 14.sp,
@@ -339,7 +341,7 @@ private fun TarjetaDeEstado(uiState: GafasControlUiState, onCambiarGafas: () -> 
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (uiState.gafasElegidas != null) "CHANGE" else "CHOOSE",
+                        text = if (uiState.gafasElegidas != null) stringResource(R.string.change) else stringResource(R.string.choose),
                         color = AzulClaro,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -351,8 +353,8 @@ private fun TarjetaDeEstado(uiState: GafasControlUiState, onCambiarGafas: () -> 
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = listOfNotNull(
-                        uiState.resolucion?.let { "Video $it" },
-                        uiState.espacioLibre?.let { "$it free" },
+                        uiState.resolucion?.let { stringResource(R.string.video, it) },
+                        uiState.espacioLibre?.let { stringResource(R.string.free, it) },
                     ).joinToString("  ·  "),
                     color = TextoSecundario,
                     fontSize = 13.sp,
@@ -364,8 +366,7 @@ private fun TarjetaDeEstado(uiState: GafasControlUiState, onCambiarGafas: () -> 
                 // ultima orden dada, y el boton fisico de las gafas la puede
                 // haber cambiado sin que la app se entere. Se dice, no se oculta.
                 Text(
-                    text = "Recording. The phone also tracks the glasses' own " +
-                        "button, so this stays in sync.",
+                    text = stringResource(R.string.recording_the_phone_also_tracks_the_glas),
                     color = AmarilloAviso,
                     fontSize = 12.sp,
                 )
@@ -396,17 +397,14 @@ private fun PanelSinMando(uiState: GafasControlUiState, onReintentar: () -> Unit
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = when {
-                conectando -> "Opening the control channel with the FalconOne…"
+                conectando -> stringResource(R.string.opening_the_control_channel_with_the_fal)
                 uiState.gafasElegidas == null ->
-                    "Choose your FalconOne glasses. They must be paired with this phone in " +
-                        "Android Bluetooth settings first."
+                    stringResource(R.string.choose_your_falconone_glasses_they_must)
                 uiState.enlace != GafasState.CONNECTED ->
-                    "The FalconOne glasses are not linked to the phone. Put them on, turn " +
-                        "them on and wait for them to connect on their own."
+                    stringResource(R.string.the_falconone_glasses_are_not_linked_to)
                 uiState.control == GafasControlState.ERROR ->
-                    "The FalconOne glasses are linked but not answering commands. " +
-                        "Turn them off and on again before retrying."
-                else -> "Connect to record and take photos from this phone."
+                    stringResource(R.string.the_falconone_glasses_are_linked_but_not)
+                else -> stringResource(R.string.connect_to_record_and_take_photos_from_t)
             },
             color = TextoSecundario,
             fontSize = 14.sp,
@@ -425,7 +423,7 @@ private fun PanelSinMando(uiState: GafasControlUiState, onReintentar: () -> Unit
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = if (conectando) "CONNECTING…" else "CONNECT FALCONONE",
+                text = if (conectando) stringResource(R.string.connecting) else stringResource(R.string.connect_falconone),
                 color = Color.White,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Black,
@@ -446,7 +444,7 @@ private fun BotonDesconectar(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "RELEASE CONTROL",
+            text = stringResource(R.string.release_control),
             color = TextoSecundario,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,

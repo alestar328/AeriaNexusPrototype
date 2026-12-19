@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,17 +22,15 @@ fun AvisoBaseEnCuarentena() {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("Local incident data unavailable") },
+        title = { Text(stringResource(R.string.local_incident_data_unavailable)) },
         text = {
             Text(
-                "This phone could not open its stored incidents, so the app started empty. " +
-                    "The old data was set aside, not deleted. Captured evidence is not affected " +
-                    "and will still be uploaded. Tell your supervisor.",
+                stringResource(R.string.this_phone_could_not_open_its_stored_inc),
             )
         },
         confirmButton = {
             TextButton(onClick = { AppContainer.confirmarAvisoBaseEnCuarentena(context) }) {
-                Text("UNDERSTOOD")
+                Text(stringResource(R.string.understood))
             }
         },
     )

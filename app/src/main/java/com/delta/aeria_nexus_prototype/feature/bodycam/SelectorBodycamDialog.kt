@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,7 +59,7 @@ fun SelectorBodycamDialog(
         containerColor = Superficie,
         title = {
             Text(
-                text = "Choose your bodycam",
+                text = stringResource(R.string.choose_your_bodycam),
                 color = TextoPrincipal,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -69,8 +71,7 @@ fun SelectorBodycamDialog(
                     EstadoBuscando()
                 } else if (cercanas.isEmpty()) {
                     Text(
-                        text = "No devices found. Check that the bodycam is on and close to " +
-                            "this phone. On Android 11 or older, Location must also be on.",
+                        text = stringResource(R.string.no_devices_found_check_that_the_bodycam),
                         color = TextoSecundario,
                         fontSize = 14.sp,
                     )
@@ -88,7 +89,7 @@ fun SelectorBodycamDialog(
         confirmButton = {
             TextButton(onClick = onBuscarOtraVez, enabled = !buscando) {
                 Text(
-                    text = "SEARCH AGAIN",
+                    text = stringResource(R.string.search_again),
                     color = if (buscando) TextoDeshabilitado else AzulClaro,
                     fontWeight = FontWeight.Bold,
                 )
@@ -96,7 +97,7 @@ fun SelectorBodycamDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "CANCEL", color = TextoSecundario, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.cancel), color = TextoSecundario, fontWeight = FontWeight.Bold)
             }
         },
     )
@@ -111,7 +112,7 @@ private fun EstadoBuscando() {
             modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(10.dp))
-        Text(text = "Searching nearby devices…", color = TextoSecundario, fontSize = 14.sp)
+        Text(text = stringResource(R.string.searching_nearby_devices), color = TextoSecundario, fontSize = 14.sp)
     }
 }
 
@@ -148,7 +149,7 @@ private fun FilaDispositivo(dispositivo: DispositivoCercano, onClick: () -> Unit
         }
         if (dispositivo.pareceBodycam) {
             Text(
-                text = "BODYCAM",
+                text = stringResource(R.string.bodycam),
                 color = AzulClaro,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,

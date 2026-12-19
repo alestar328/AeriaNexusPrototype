@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.vault
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +74,7 @@ internal fun VaultResetContent(
             )
         }
         Text(
-            text = "CANCEL",
+            text = stringResource(R.string.cancel),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
@@ -103,7 +105,7 @@ private fun AvisoDeReinicio(onContinuar: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "RESET VAULT",
+                    text = stringResource(R.string.reset_vault),
                     color = TextoPrincipal,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
@@ -111,16 +113,13 @@ private fun AvisoDeReinicio(onContinuar: () -> Unit) {
                 )
             }
             Text(
-                text = "A forgotten password cannot be recovered. Resetting creates a new " +
-                    "vault that opens with your PIN, but the evidence already stored on " +
-                    "this phone can no longer be opened here.",
+                text = stringResource(R.string.a_forgotten_password_cannot_be_recovered),
                 color = TextoSecundario,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
             )
             Text(
-                text = "Nothing is deleted: the copy sent to Nexus is not affected, and " +
-                    "evidence still waiting to upload will upload as usual.",
+                text = stringResource(R.string.nothing_is_deleted_the_copy_sent_to_nexu),
                 color = TextoSecundario,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
@@ -134,7 +133,7 @@ private fun AvisoDeReinicio(onContinuar: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = RojoCritico),
             ) {
                 Text(
-                    text = "RESET WITH MY PIN",
+                    text = stringResource(R.string.reset_with_my_pin),
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -154,14 +153,14 @@ private fun PinDeReinicio(
     onBorrar: () -> Unit,
 ) {
     Text(
-        text = "ENTER YOUR PIN",
+        text = stringResource(R.string.enter_your_pin),
         color = TextoPrincipal,
         fontSize = 20.sp,
         fontWeight = FontWeight.Black,
         letterSpacing = 1.sp,
     )
     Text(
-        text = "Wrong attempts count toward the same limit as unlocking the app.",
+        text = stringResource(R.string.wrong_attempts_count_toward_the_same_lim),
         color = TextoSecundario,
         fontSize = 14.sp,
         lineHeight = 21.sp,

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -128,7 +130,7 @@ private fun TeclaBorrar(habilitado: Boolean, onClick: () -> Unit, modifier: Modi
     BaseTecla(habilitado = habilitado, onClick = onClick, modifier = modifier) {
         Icon(
             Icons.AutoMirrored.Filled.Backspace,
-            contentDescription = "Delete last digit",
+            contentDescription = stringResource(R.string.delete_last_digit),
             tint = if (habilitado) TextoSecundario else TextoDeshabilitado,
             modifier = Modifier.size(24.dp),
         )

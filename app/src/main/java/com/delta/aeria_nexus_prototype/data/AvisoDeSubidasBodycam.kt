@@ -1,5 +1,6 @@
 package com.delta.aeria_nexus_prototype.data
 
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -64,9 +65,9 @@ class AvisoDeSubidasBodycam(
         val canal = if (silencioso) CANAL_DISCRETO else CANAL
         gestor.createNotificationChannel(
             if (silencioso) {
-                NotificationChannel(CANAL_DISCRETO, "Bodycam uploads (quiet)", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CANAL_DISCRETO, tx(R.string.bodycam_uploads_quiet), NotificationManager.IMPORTANCE_LOW)
             } else {
-                NotificationChannel(CANAL, "Bodycam uploads", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CANAL, tx(R.string.bodycam_uploads), NotificationManager.IMPORTANCE_DEFAULT)
             },
         )
         val (titulo, texto) = textos(progreso)
@@ -94,16 +95,16 @@ class AvisoDeSubidasBodycam(
         val inicio = if (motivo.isEmpty()) progreso.incidente else "${progreso.incidente}: $motivo."
         return when (progreso.estado) {
             LineasDeSubida.REINTENTANDO ->
-                "Bodycam upload retrying" to "$inicio The camera keeps trying on its own."
+                tx(R.string.bodycam_upload_retrying) to tx(R.string.the_camera_keeps_trying_on_its_own, inicio)
             LineasDeSubida.EN_PAUSA ->
-                "Bodycam upload paused" to "$inicio It resumes on its own."
+                tx(R.string.bodycam_upload_paused) to tx(R.string.it_resumes_on_its_own, inicio)
             LineasDeSubida.ESPERANDO_CARGA ->
-                "Bodycam waiting for charge" to "$inicio The upload continues when the camera is charging."
+                tx(R.string.bodycam_waiting_for_charge) to tx(R.string.the_upload_continues_when_the_camera_is, inicio)
             LineasDeSubida.RECHAZADA ->
-                "Bodycam upload rejected" to "$inicio The video stays on the camera."
+                tx(R.string.bodycam_upload_rejected) to tx(R.string.the_video_stays_on_the_camera_2, inicio)
             else ->
-                "Bodycam video not uploaded yet" to
-                    "$inicio The video stays on the camera and will be uploaded again later."
+                tx(R.string.bodycam_video_not_uploaded_yet) to
+                    tx(R.string.the_video_stays_on_the_camera_and_will_b, inicio)
         }
     }
 

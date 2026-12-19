@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -234,24 +236,24 @@ private fun BodycamControllerContent(
             // el visor para la foto a distancia.
             when {
                 uiState.isStreaming -> SecondaryPanelButton(
-                    text = "VIEW LIVE FEED",
+                    text = stringResource(R.string.view_live_feed),
                     icon = Icons.Filled.Videocam,
                     onClick = onOpenLivestream,
                 )
                 uiState.isRecording -> SecondaryPanelButton(
-                    text = "VIEW RECORDING",
+                    text = stringResource(R.string.view_recording),
                     icon = Icons.Filled.CenterFocusStrong,
                     onClick = onOpenRecordingMonitor,
                 )
                 else -> SecondaryPanelButton(
-                    text = "REMOTE VIEWFINDER",
+                    text = stringResource(R.string.remote_viewfinder),
                     icon = Icons.Filled.CenterFocusStrong,
                     onClick = onOpenViewfinder,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DeviceActionButton(
-                    label = "PHOTO",
+                    label = stringResource(R.string.photo),
                     sublabel = "Saved on bodycam",
                     icon = Icons.Filled.CameraAlt,
                     accentColor = AzulClaro,
@@ -259,8 +261,8 @@ private fun BodycamControllerContent(
                     modifier = Modifier.weight(1f),
                 )
                 DeviceActionButton(
-                    label = if (uiState.isRecording) "STOP REC" else "RECORD",
-                    sublabel = if (uiState.isRecording) "Recording…" else "Local only, no SOS",
+                    label = if (uiState.isRecording) stringResource(R.string.stop_rec) else stringResource(R.string.record),
+                    sublabel = if (uiState.isRecording) stringResource(R.string.recording) else stringResource(R.string.local_only_no_sos),
                     icon = Icons.Filled.Videocam,
                     accentColor = if (uiState.isRecording) RojoCritico else VerdeOk,
                     onClick = onToggleRecording,
@@ -270,7 +272,7 @@ private fun BodycamControllerContent(
             // Va antes del livestream y del desconectar: es consulta, no una
             // accion sobre la camara, y desde aqui se cancela lo que este subiendo.
             SecondaryPanelButton(
-                text = "UPLOADS",
+                text = stringResource(R.string.uploads),
                 icon = Icons.Filled.CloudUpload,
                 onClick = onOpenUploads,
             )
@@ -301,21 +303,21 @@ private fun ControllerHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.volver),
                 tint = Color.White,
             )
         }
         Spacer(Modifier.width(12.dp))
         Column {
             Text(
-                text = "BODYCAM",
+                text = stringResource(R.string.bodycam),
                 color = Color.White,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
             )
             Text(
-                text = "Falcon Camera W1 — remote control",
+                text = stringResource(R.string.falcon_camera_w1_remote_control),
                 color = TextoTerciario,
                 fontSize = 12.sp,
             )
@@ -326,10 +328,10 @@ private fun ControllerHeader(onBack: () -> Unit) {
 @Composable
 private fun StatusCard(uiState: BodycamControllerUiState) {
     val (colorEstado, textoEstado) = when (uiState.connectionState) {
-        BodycamState.CONNECTED -> VerdeOk to "CONNECTED"
-        BodycamState.CONNECTING -> AmarilloAviso to "CONNECTING…"
-        BodycamState.ERROR -> RojoCritico to "CONNECTION ERROR"
-        BodycamState.DISCONNECTED -> TextoTerciario to "DISCONNECTED"
+        BodycamState.CONNECTED -> VerdeOk to stringResource(R.string.connected)
+        BodycamState.CONNECTING -> AmarilloAviso to stringResource(R.string.connecting)
+        BodycamState.ERROR -> RojoCritico to stringResource(R.string.connection_error)
+        BodycamState.DISCONNECTED -> TextoTerciario to stringResource(R.string.disconnected)
     }
 
     CardSurface(modifier = Modifier.fillMaxWidth()) {
@@ -353,7 +355,7 @@ private fun StatusCard(uiState: BodycamControllerUiState) {
             Spacer(Modifier.weight(1f))
             if (uiState.connectionState == BodycamState.CONNECTED) {
                 Text(
-                    text = "BATTERY ${uiState.batteryPercent}%",
+                    text = stringResource(R.string.battery, uiState.batteryPercent),
                     color = if (uiState.batteryPercent <= 20) RojoCritico else TextoSecundario,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -417,7 +419,7 @@ private fun LivestreamButton(isStreaming: Boolean, onClick: () -> Unit) {
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = if (isStreaming) "LIVE — TAP TO STOP" else "LIVESTREAM — SOS",
+                text = if (isStreaming) stringResource(R.string.live_tap_to_stop) else stringResource(R.string.livestream_sos),
                 color = Color.White,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Black,
@@ -427,9 +429,9 @@ private fun LivestreamButton(isStreaming: Boolean, onClick: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         Text(
             text = if (isStreaming) {
-                "Every unit is receiving this emergency"
+                stringResource(R.string.every_unit_is_receiving_this_emergency)
             } else {
-                "Bodycam goes live and alerts every unit"
+                stringResource(R.string.bodycam_goes_live_and_alerts_every_unit)
             },
             color = Color.White.copy(alpha = 0.85f),
             fontSize = 12.sp,
@@ -486,7 +488,7 @@ private fun DisconnectButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "DISCONNECT BODYCAM",
+            text = stringResource(R.string.disconnect_bodycam),
             color = TextoSecundario,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
@@ -510,14 +512,14 @@ private fun ConnectPanel(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (bodycamElegida == null) {
             Text(
-                text = "No bodycam linked to this phone yet. Turn it on and search for it.",
+                text = stringResource(R.string.no_bodycam_linked_to_this_phone_yet_turn),
                 color = TextoSecundario,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
             Spacer(Modifier.height(12.dp))
-            BotonPanelPrincipal(texto = "FIND BODYCAM", conectando = false, onClick = onBuscar)
+            BotonPanelPrincipal(texto = stringResource(R.string.find_bodycam), conectando = false, onClick = onBuscar)
             return@Column
         }
 
@@ -525,9 +527,9 @@ private fun ConnectPanel(
         Spacer(Modifier.height(12.dp))
         Text(
             text = when (state) {
-                BodycamState.CONNECTING -> "Searching for the bodycam…"
-                BodycamState.ERROR -> "Could not reach the bodycam. Check that it is on, with Bluetooth enabled and within range."
-                else -> "Connect to the bodycam to control livestream, photo and recording from this phone."
+                BodycamState.CONNECTING -> stringResource(R.string.searching_for_the_bodycam)
+                BodycamState.ERROR -> stringResource(R.string.could_not_reach_the_bodycam_check_that_i)
+                else -> stringResource(R.string.connect_to_the_bodycam_to_control_livest)
             },
             color = TextoSecundario,
             fontSize = 14.sp,
@@ -537,7 +539,7 @@ private fun ConnectPanel(
         Spacer(Modifier.height(12.dp))
         val conectando = state == BodycamState.CONNECTING
         BotonPanelPrincipal(
-            texto = if (conectando) "CANCEL" else "CONNECT BODYCAM",
+            texto = if (conectando) stringResource(R.string.cancel) else stringResource(R.string.connect_bodycam),
             conectando = conectando,
             onClick = if (conectando) onCancel else onConnect,
         )
@@ -565,7 +567,7 @@ private fun BodycamElegidaRow(bodycamElegida: DispositivoCercano, onCambiar: () 
                 Text(text = bodycamElegida.mac, color = TextoTerciario, fontSize = 14.sp)
             }
             TextButton(onClick = onCambiar, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(text = "CHANGE", color = AzulClaro, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(text = stringResource(R.string.change), color = AzulClaro, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
     }

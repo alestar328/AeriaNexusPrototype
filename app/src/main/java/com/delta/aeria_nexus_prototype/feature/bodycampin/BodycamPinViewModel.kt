@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycampin
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.identity.IamClient
@@ -61,7 +63,7 @@ class BodycamPinViewModel(private val iam: IamClient) : ViewModel() {
                 if (escrito == pinNuevo) {
                     enviar(escrito)
                 } else {
-                    volverAEmpezar("The PINs do not match. Try again.")
+                    volverAEmpezar(tx(R.string.the_pins_do_not_match_try_again))
                 }
             else -> Unit
         }
@@ -75,8 +77,8 @@ class BodycamPinViewModel(private val iam: IamClient) : ViewModel() {
                 pinNuevo = null
                 _uiState.value = BodycamPinUiState(paso = PasoPinBodycam.HECHO, resultado = resultado)
             } catch (e: IamException) {
-                val motivo = if (e.codigo == PinDeBodycam.CODIGO_PIN_DEBIL) e.detalle ?: "This PIN is too easy to guess." else e.message
-                volverAEmpezar(motivo ?: "AeriaOne did not answer. Try again.")
+                val motivo = if (e.codigo == PinDeBodycam.CODIGO_PIN_DEBIL) e.detalle ?: tx(R.string.this_pin_is_too_easy_to_guess) else e.message
+                volverAEmpezar(motivo ?: tx(R.string.aeriaone_did_not_answer_try_again))
             }
         }
     }

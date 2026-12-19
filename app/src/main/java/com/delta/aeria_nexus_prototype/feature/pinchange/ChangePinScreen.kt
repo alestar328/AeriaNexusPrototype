@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.pinchange
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,7 @@ private fun ChangePinContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "STEP ${uiState.paso.ordinal + 1} OF 3",
+                text = stringResource(R.string.step_of_3, uiState.paso.ordinal + 1),
                 color = TextoTerciario,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
@@ -91,9 +93,9 @@ private fun ChangePinContent(
             Spacer(Modifier.height(12.dp))
             Text(
                 text = when (uiState.paso) {
-                    PasoCambioPin.ACTUAL -> "ENTER CURRENT PIN"
-                    PasoCambioPin.NUEVO -> "CHOOSE NEW PIN"
-                    else -> "CONFIRM NEW PIN"
+                    PasoCambioPin.ACTUAL -> stringResource(R.string.enter_current_pin)
+                    PasoCambioPin.NUEVO -> stringResource(R.string.choose_new_pin)
+                    else -> stringResource(R.string.confirm_new_pin)
                 },
                 color = TextoPrincipal,
                 fontSize = 22.sp,
@@ -104,9 +106,9 @@ private fun ChangePinContent(
             Text(
                 text = when (uiState.paso) {
                     PasoCambioPin.ACTUAL ->
-                        "Wrong attempts count toward the same limit as unlocking the app."
-                    PasoCambioPin.NUEVO -> "Six digits. It stays on this phone."
-                    else -> "Enter the new PIN once more."
+                        stringResource(R.string.wrong_attempts_count_toward_the_same_lim)
+                    PasoCambioPin.NUEVO -> stringResource(R.string.six_digits_it_stays_on_this_phone)
+                    else -> stringResource(R.string.enter_the_new_pin_once_more)
                 },
                 color = TextoSecundario,
                 fontSize = 15.sp,
@@ -157,7 +159,7 @@ private fun PinCambiado(onBack: () -> Unit) {
         )
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "PIN CHANGED",
+            text = stringResource(R.string.pin_changed),
             color = TextoPrincipal,
             fontSize = 22.sp,
             fontWeight = FontWeight.Black,
@@ -165,7 +167,7 @@ private fun PinCambiado(onBack: () -> Unit) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Use the new PIN from the next unlock.",
+            text = stringResource(R.string.use_the_new_pin_from_the_next_unlock),
             color = TextoSecundario,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
@@ -179,7 +181,7 @@ private fun PinCambiado(onBack: () -> Unit) {
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = "DONE", color = TextoPrincipal, fontSize = 16.sp, fontWeight = FontWeight.Black)
+            Text(text = stringResource(R.string.done), color = TextoPrincipal, fontSize = 16.sp, fontWeight = FontWeight.Black)
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.gafas
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,7 +57,7 @@ fun SelectorGafasDialog(
         containerColor = Superficie,
         title = {
             Text(
-                text = "Choose your FalconOne",
+                text = stringResource(R.string.choose_your_falconone),
                 color = TextoPrincipal,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -65,10 +67,9 @@ fun SelectorGafasDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = if (candidatas.none { it.parecenGafas }) {
-                        "No FalconOne glasses are paired with this phone. Turn them on, pair them in " +
-                            "Android Bluetooth settings like headphones, and come back."
+                        stringResource(R.string.no_falconone_glasses_are_paired_with_thi)
                     } else {
-                        "Paired with this phone. The glasses must be paired in Android settings first."
+                        stringResource(R.string.paired_with_this_phone_the_glasses_must)
                     },
                     color = TextoSecundario,
                     fontSize = 14.sp,
@@ -85,18 +86,18 @@ fun SelectorGafasDialog(
                     onClick = onAbrirAjustesBluetooth,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(text = "OPEN BLUETOOTH SETTINGS", color = AzulClaro, fontWeight = FontWeight.Bold)
+                    Text(text = stringResource(R.string.open_bluetooth_settings), color = AzulClaro, fontWeight = FontWeight.Bold)
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onReleer, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(text = "REFRESH", color = AzulClaro, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.refresh), color = AzulClaro, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(text = "CANCEL", color = TextoSecundario, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.cancel), color = TextoSecundario, fontWeight = FontWeight.Bold)
             }
         },
     )
@@ -124,7 +125,7 @@ private fun FilaCandidata(gafas: GafasCandidatas, onClick: () -> Unit) {
         }
         if (gafas.parecenGafas) {
             Text(
-                text = "FALCONONE",
+                text = stringResource(R.string.falconone),
                 color = AzulClaro,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,

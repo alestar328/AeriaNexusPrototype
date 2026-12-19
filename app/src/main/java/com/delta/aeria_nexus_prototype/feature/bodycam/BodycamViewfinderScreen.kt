@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,14 +75,14 @@ fun BodycamViewfinderScreen(
         if (frame != null) {
             Image(
                 bitmap = frame.asImageBitmap(),
-                contentDescription = "Visor de la bodycam",
+                contentDescription = stringResource(R.string.visor_de_la_bodycam),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,
             )
         }
 
         TopBar(
-            title = if (modoGrabacion) "RECORDING MONITOR" else "REMOTE VIEWFINDER",
+            title = if (modoGrabacion) stringResource(R.string.recording_monitor) else stringResource(R.string.remote_viewfinder),
             showRecBadge = modoGrabacion,
             onClose = onClose,
         )
@@ -92,7 +94,7 @@ fun BodycamViewfinderScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
             frame == null -> Text(
-                text = "Connecting to the bodycam camera…\nBoth devices must be on the same WiFi.",
+                text = stringResource(R.string.connecting_to_the_bodycam_camera_both_de),
                 color = TextoSecundario,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
@@ -142,7 +144,7 @@ private fun TopBar(
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.volver),
                 tint = Color.White,
             )
         }
@@ -175,7 +177,7 @@ private fun TopBar(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "REC",
+                    text = stringResource(R.string.rec),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -200,7 +202,7 @@ private fun StopRecordingButton(onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Filled.Stop,
-            contentDescription = "Stop recording",
+            contentDescription = stringResource(R.string.stop_recording),
             tint = Color.White,
             modifier = Modifier.size(34.dp),
         )
@@ -221,7 +223,7 @@ private fun CaptureButton(onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Filled.CameraAlt,
-            contentDescription = "Take photo",
+            contentDescription = stringResource(R.string.take_photo),
             tint = Color.White,
             modifier = Modifier.size(34.dp),
         )
@@ -257,7 +259,7 @@ private fun ErrorNotice(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Bodycam: $mensaje",
+            text = stringResource(R.string.bodycam_2, mensaje),
             color = TextoSecundario,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
@@ -270,7 +272,7 @@ private fun ErrorNotice(
                 .clickable(onClick = onRetry)
                 .padding(horizontal = 28.dp, vertical = 10.dp),
         ) {
-            Text("RETRY", color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(stringResource(R.string.retry), color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
     }
 }

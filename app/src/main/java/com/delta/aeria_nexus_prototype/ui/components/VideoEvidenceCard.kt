@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,7 +63,7 @@ fun VideoEvidenceCard(
     devices: List<String>,
     modifier: Modifier = Modifier,
     durationText: String? = null,
-    sealedLabel: String = "SEALED RECORD",
+    sealedLabel: String = stringResource(R.string.sealed_record),
 ) {
     val bordeColor = if (isRecording) RojoCritico.copy(alpha = 0.4f) else BordeMuySutil
 
@@ -71,12 +73,13 @@ fun VideoEvidenceCard(
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, bordeColor),
     ) {
+        val descripcionVista = stringResource(R.string.video_evidence_preview)
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp)
-                    .semantics { contentDescription = "Video evidence preview" },
+                    .semantics { contentDescription = descripcionVista },
                 contentAlignment = Alignment.Center,
             ) {
                 WaveformBars(color = if (isRecording) RojoSuave else AzulClaro)
@@ -138,7 +141,7 @@ fun VideoEvidenceCard(
             ) {
                 Icon(
                     Icons.Filled.Lock,
-                    contentDescription = "Encrypted",
+                    contentDescription = stringResource(R.string.encrypted),
                     tint = VerdeOk,
                     modifier = Modifier.size(12.dp),
                 )
@@ -199,7 +202,7 @@ private fun LiveBadge(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = "LIVE",
+            text = stringResource(R.string.live),
             color = Color.White,
             fontSize = 10.sp,
             fontWeight = FontWeight.Black,
@@ -232,7 +235,7 @@ private fun SealedOverlay(label: String) {
             letterSpacing = 2.sp,
         )
         Text(
-            text = "Evidence locked after submission",
+            text = stringResource(R.string.evidence_locked_after_submission),
             color = TextoSecundario,
             fontSize = 9.sp,
             fontFamily = FontFamily.Monospace,

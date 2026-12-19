@@ -1,5 +1,6 @@
 package com.delta.aeria_nexus_prototype.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -56,16 +57,17 @@ import com.delta.aeria_nexus_prototype.ui.theme.Superficie
 import com.delta.aeria_nexus_prototype.ui.theme.TextoSecundario
 import com.delta.aeria_nexus_prototype.ui.theme.TextoTerciario
 import com.delta.aeria_nexus_prototype.ui.theme.VerdeOk
+import androidx.annotation.StringRes
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 /** Pestanas principales de la barra de navegacion inferior. */
-enum class MainTab(val label: String, val icon: ImageVector) {
-    OPERATIONS("Ops", Icons.Filled.Bolt),
-    MAP("Map", Icons.Filled.Map),
-    INCIDENTS("Incidents", Icons.Filled.Description),
-    PROFILE("Profile", Icons.Filled.Person),
+enum class MainTab(@StringRes val label: Int, val icon: ImageVector) {
+    OPERATIONS(R.string.ops, Icons.Filled.Bolt),
+    MAP(R.string.map, Icons.Filled.Map),
+    INCIDENTS(R.string.incidents_2, Icons.Filled.Description),
+    PROFILE(R.string.profile_2, Icons.Filled.Person),
 }
 
 /**
@@ -160,7 +162,7 @@ private fun StatusBar(
         // tambien la entrada a su mando a distancia.
         DeviceIndicator(
             icon = Icons.Filled.Videocam,
-            description = "Falcon Camera (bodycam)",
+            description = stringResource(R.string.falcon_camera_bodycam),
             tint = bodycamStateColor(bodycamState, enlaceBodycam),
             onClick = onOpenBodycam,
         )
@@ -186,13 +188,13 @@ private fun StatusBar(
         // eyeglasses_2 de Material Symbols importado en drawable.
         DeviceIndicator(
             icon = ImageVector.vectorResource(R.drawable.icon_eyeglasses),
-            description = "FalconOne glasses",
+            description = stringResource(R.string.falconone_glasses),
             tint = gafasStateColor(gafasState),
             onClick = onOpenLens,
         )
         if (isRecording) {
             Spacer(Modifier.width(12.dp))
-            IndicatorDot(color = RojoSuave, label = "REC")
+            IndicatorDot(color = RojoSuave, label = stringResource(R.string.rec))
         }
     }
 }
@@ -233,27 +235,29 @@ private fun gafasStateColor(state: GafasState): Color = when (state) {
  * ONLINE solo cuando el telefono esta dentro del canal: es lo que decide si su PTT
  * y su SOS llegan a alguien. Tener red no basta.
  */
+@Composable
 private fun indicadorDelCanal(estado: EstadoCanal): Pair<Color, String> = when (estado) {
-    EstadoCanal.CONECTADO -> VerdeOk to "ONLINE"
-    EstadoCanal.CONECTANDO -> AmarilloAviso to "CONNECTING"
-    EstadoCanal.RECONECTANDO -> AmarilloAviso to "RECONNECTING"
-    EstadoCanal.DESCONECTADO -> RojoSuave to "OFFLINE"
+    EstadoCanal.CONECTADO -> VerdeOk to stringResource(R.string.online)
+    EstadoCanal.CONECTANDO -> AmarilloAviso to stringResource(R.string.connecting_2)
+    EstadoCanal.RECONECTANDO -> AmarilloAviso to stringResource(R.string.reconnecting)
+    EstadoCanal.DESCONECTADO -> RojoSuave to stringResource(R.string.offline)
 }
 
 /** Lo que se escribe junto al icono, o null si no hay nada que advertir. */
 private data class AvisoDeEnlace(val texto: String, val color: Color)
 
+@Composable
 private fun avisoDelEnlace(state: BodycamState, enlace: EnlaceAutenticado, enCuarentena: Boolean): AvisoDeEnlace? {
     if (state != BodycamState.CONNECTED) return null
     // Por encima de todo: AeriaOne no deja usar esta camara.
-    if (enCuarentena) return AvisoDeEnlace("QUARANTINED", RojoSuave)
+    if (enCuarentena) return AvisoDeEnlace(stringResource(R.string.quarantined), RojoSuave)
     return when (enlace) {
         // Lo normal no se anuncia: si cada enlace correcto pusiera una etiqueta,
         // el agente dejaria de leerlas y la que importa pasaria desapercibida.
         EnlaceAutenticado.SI -> null
-        EnlaceAutenticado.COMPROBANDO -> AvisoDeEnlace("CHECKING", AmarilloAviso)
-        EnlaceAutenticado.RECHAZADO -> AvisoDeEnlace("NOT TRUSTED", RojoSuave)
-        else -> AvisoDeEnlace("UNVERIFIED", AmarilloAviso)
+        EnlaceAutenticado.COMPROBANDO -> AvisoDeEnlace(stringResource(R.string.checking_2), AmarilloAviso)
+        EnlaceAutenticado.RECHAZADO -> AvisoDeEnlace(stringResource(R.string.not_trusted), RojoSuave)
+        else -> AvisoDeEnlace(stringResource(R.string.unverified), AmarilloAviso)
     }
 }
 
@@ -309,10 +313,10 @@ private fun BottomNavBar(currentTab: MainTab?, onTabSelected: (MainTab) -> Unit)
             NavigationBarItem(
                 selected = tab == currentTab,
                 onClick = { onTabSelected(tab) },
-                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                icon = { Icon(tab.icon, contentDescription = stringResource(tab.label)) },
                 label = {
                     Text(
-                        text = tab.label.uppercase(),
+                        text = stringResource(tab.label).uppercase(),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,

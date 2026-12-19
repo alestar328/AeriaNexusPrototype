@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.ptt
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.AgoraRepository
@@ -17,7 +19,7 @@ data class PttAvisoUiState(
     val titulo: String = TITULO_GENERICO,
 ) {
     companion object {
-        const val TITULO_GENERICO = "Un oficial esta comunicando"
+        val TITULO_GENERICO get() = tx(R.string.an_officer_is_speaking)
     }
 }
 
@@ -64,7 +66,7 @@ class PttAvisoViewModel(
                         hablando = (hablando && !esBodycamPropia) ||
                             pttsDeTelefono.isNotEmpty(),
                         titulo = (oficialDeTelefono ?: oficial)
-                            ?.let { "$it esta comunicando" }
+                            ?.let { tx(R.string.esta_comunicando, it) }
                             ?: PttAvisoUiState.TITULO_GENERICO,
                     )
                 }

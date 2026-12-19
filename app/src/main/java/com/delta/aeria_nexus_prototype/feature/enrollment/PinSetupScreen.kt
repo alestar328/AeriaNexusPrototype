@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.enrollment
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,7 +79,7 @@ private fun PinSetupContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "AERIA NEXUS",
+            text = stringResource(R.string.aeria_nexus),
             color = TextoTerciario,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
@@ -92,7 +94,7 @@ private fun PinSetupContent(
         ) {
             Spacer(Modifier.height(20.dp))
             Text(
-                text = if (confirmando) "CONFIRM YOUR PIN" else "SET YOUR PIN",
+                text = if (confirmando) stringResource(R.string.confirm_your_pin) else stringResource(R.string.set_your_pin),
                 color = TextoPrincipal,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Black,
@@ -101,10 +103,9 @@ private fun PinSetupContent(
             Spacer(Modifier.height(12.dp))
             Text(
                 text = if (confirmando) {
-                    "Enter it once more. It is asked twice because a PIN cannot be recovered."
+                    stringResource(R.string.enter_it_once_more_it_is_asked_twice_bec)
                 } else {
-                    "Your credential is issued. This PIN is what authorizes its use at the " +
-                        "start of each duty. It stays on this phone and is never sent to AeriaOne."
+                    stringResource(R.string.your_credential_is_issued_this_pin_is_wh)
                 },
                 color = TextoSecundario,
                 fontSize = 15.sp,
@@ -137,7 +138,7 @@ private fun FichaDelAgente(agente: String) {
             .padding(16.dp),
     ) {
         Text(
-            text = "ENROLLED OFFICER",
+            text = stringResource(R.string.enrolled_officer),
             color = TextoTerciario,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -163,7 +164,7 @@ private fun AvisoDelPin(estado: PinSetupUiState) {
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val texto = estado.error ?: if (estado.confirmando) "Repeat the same six digits" else null
+        val texto = estado.error ?: if (estado.confirmando) stringResource(R.string.repeat_the_same_six_digits) else null
         if (texto != null) {
             Text(
                 text = texto,

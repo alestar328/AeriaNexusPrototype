@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.lock
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.PersonRemove
@@ -54,15 +56,15 @@ fun ProfileCutDialog(
         title = { Titulo(tituloDe(corte)) },
         text = { Cuerpo(explicacionDe(corte) + "\n\n" + queSeHaceConLaEvidencia(corte)) },
         confirmButton = {
-            TextButton(onClick = onCerrar) { Text("OK", color = AzulClaro, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onCerrar) { Text(stringResource(R.string.ok), color = AzulClaro, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
             if (esBaja) {
                 TextButton(onClick = { confirmandoRetirada = true }) {
-                    Text("REMOVE OFFICER", color = RojoSuave, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.remove_officer), color = RojoSuave, fontWeight = FontWeight.Bold)
                 }
             } else {
-                TextButton(onClick = onComprobar) { Text("CHECK AGAIN", color = TextoSecundario) }
+                TextButton(onClick = onComprobar) { Text(stringResource(R.string.check_again), color = TextoSecundario) }
             }
         },
     )
@@ -75,19 +77,17 @@ private fun ConfirmarRetirada(onRetirar: () -> Unit, onCancelar: () -> Unit) {
         onDismissRequest = onCancelar,
         containerColor = Superficie,
         icon = { Icon(Icons.Filled.PersonRemove, contentDescription = null, tint = RojoSuave) },
-        title = { Titulo("REMOVE OFFICER?") },
+        title = { Titulo(stringResource(R.string.remove_officer_2)) },
         text = {
             Cuerpo(
-                "Your credential and PIN will be deleted from this phone. This cannot be undone.\n\n" +
-                    "The phone stays enrolled. Evidence not yet uploaded stays on it and will be " +
-                    "uploaded under your name when the next officer signs in.",
+                stringResource(R.string.your_credential_and_pin_will_be_deleted),
             )
         },
         confirmButton = {
-            TextButton(onClick = onRetirar) { Text("REMOVE", color = RojoSuave, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onRetirar) { Text(stringResource(R.string.remove), color = RojoSuave, fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("CANCEL", color = TextoSecundario) }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancel), color = TextoSecundario) }
         },
     )
 }
@@ -108,52 +108,49 @@ private fun Cuerpo(texto: String) {
     Text(text = texto, color = TextoSecundario, fontSize = 15.sp, lineHeight = 22.sp)
 }
 
+@Composable
 private fun tituloDe(corte: CorteDelPerfil): String = when (corte) {
-    CorteDelPerfil.SUSPENDIDO -> "PROFILE SUSPENDED"
-    CorteDelPerfil.REVOCADO -> "PROFILE REVOKED"
-    CorteDelPerfil.IDENTIDAD_REVOCADA -> "ACCESS REVOKED"
-    CorteDelPerfil.APP_DESFASADA -> "UPDATE REQUIRED"
-    CorteDelPerfil.CUARENTENA -> "PHONE QUARANTINED"
-    CorteDelPerfil.CERTIFICADO_CADUCADO -> "CREDENTIAL EXPIRED"
-    CorteDelPerfil.CERTIFICADO_REEMPLAZADO -> "CREDENTIAL REPLACED"
+    CorteDelPerfil.SUSPENDIDO -> stringResource(R.string.profile_suspended)
+    CorteDelPerfil.REVOCADO -> stringResource(R.string.profile_revoked)
+    CorteDelPerfil.IDENTIDAD_REVOCADA -> stringResource(R.string.access_revoked)
+    CorteDelPerfil.APP_DESFASADA -> stringResource(R.string.update_required)
+    CorteDelPerfil.CUARENTENA -> stringResource(R.string.phone_quarantined)
+    CorteDelPerfil.CERTIFICADO_CADUCADO -> stringResource(R.string.credential_expired)
+    CorteDelPerfil.CERTIFICADO_REEMPLAZADO -> stringResource(R.string.credential_replaced)
 }
 
+@Composable
 private fun explicacionDe(corte: CorteDelPerfil): String = when (corte) {
     CorteDelPerfil.SUSPENDIDO ->
-        "An administrator has suspended your AeriaOne profile. Contact your administrator."
+        stringResource(R.string.an_administrator_has_suspended_your_aeri)
     CorteDelPerfil.REVOCADO ->
-        "Your AeriaOne profile has been revoked. Contact your administrator."
+        stringResource(R.string.your_aeriaone_profile_has_been_revoked_c)
     CorteDelPerfil.IDENTIDAD_REVOCADA ->
-        "AeriaOne has revoked this phone or its credentials. Contact your administrator."
+        stringResource(R.string.aeriaone_has_revoked_this_phone_or_its_c)
     CorteDelPerfil.APP_DESFASADA ->
-        "This version of the app is no longer accepted by AeriaOne. Install the latest version."
+        stringResource(R.string.this_version_of_the_app_is_no_longer_acc)
     CorteDelPerfil.CUARENTENA ->
-        "AeriaOne has quarantined this phone. Contact your supervisor."
+        stringResource(R.string.aeriaone_has_quarantined_this_phone_cont)
     CorteDelPerfil.CERTIFICADO_CADUCADO ->
-        "Your AeriaOne credential has expired. Contact your supervisor to enroll again."
+        stringResource(R.string.your_aeriaone_credential_has_expired_con)
     CorteDelPerfil.CERTIFICADO_REEMPLAZADO ->
-        "Your AeriaOne credential was replaced and this phone no longer has the new one. " +
-            "Contact your supervisor to enroll again."
+        stringResource(R.string.your_aeriaone_credential_was_replaced_an)
 }
 
+@Composable
 private fun queSeHaceConLaEvidencia(corte: CorteDelPerfil): String = when {
     // La baja no se deshace: la evidencia sale con el siguiente agente, a nombre de quien la grabo.
     corte == CorteDelPerfil.REVOCADO ->
-        "You can keep recording. Evidence stays on this phone and is uploaded under your " +
-            "name once another officer is enrolled on it."
+        stringResource(R.string.you_can_keep_recording_evidence_stays_on_2)
     corte == CorteDelPerfil.CUARENTENA ->
-        "You can keep recording. Evidence keeps uploading until this session ends; after " +
-            "that it stays on this phone."
+        stringResource(R.string.you_can_keep_recording_evidence_keeps_up)
     corte == CorteDelPerfil.APP_DESFASADA ->
-        "You can keep recording and SOS still works. Evidence stays on this phone and is not " +
-            "uploaded until the app is updated."
+        stringResource(R.string.you_can_keep_recording_and_sos_still_wor_2)
     // Sin sesion no hay SOS por el backend: no se promete lo que no hay.
     corte.conservaElSos ->
-        "You can keep recording and SOS still works. Evidence stays on this phone and is not " +
-            "uploaded until AeriaOne accepts your profile again."
+        stringResource(R.string.you_can_keep_recording_and_sos_still_wor)
     else ->
-        "You can keep recording. Evidence stays on this phone and is not uploaded until " +
-            "AeriaOne accepts it again."
+        stringResource(R.string.you_can_keep_recording_evidence_stays_on)
 }
 
 @Preview(name = "Perfil suspendido")

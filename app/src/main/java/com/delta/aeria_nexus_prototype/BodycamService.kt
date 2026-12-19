@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -36,7 +38,7 @@ class BodycamService : Service() {
         super.onCreate()
         val canal = NotificationChannel(
             CHANNEL_ID,
-            "Bodycam link",
+            tx(R.string.bodycam_link),
             NotificationManager.IMPORTANCE_LOW,
         )
         getSystemService(NotificationManager::class.java).createNotificationChannel(canal)
@@ -46,7 +48,7 @@ class BodycamService : Service() {
         // onStartCommand y el sistema mata la app por no haberlo llamado.
         val notificacion = Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("Aeria Nexus")
-            .setContentText("Bodycam link active")
+            .setContentText(tx(R.string.bodycam_link_active))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .build()

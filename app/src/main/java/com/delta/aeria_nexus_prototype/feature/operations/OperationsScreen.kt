@@ -1,5 +1,6 @@
 package com.delta.aeria_nexus_prototype.feature.operations
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -225,14 +226,14 @@ fun OperationsScreen(
 @Composable
 private fun BrandHeader() {
     Text(
-        text = "AERIA NEXUS",
+        text = stringResource(R.string.aeria_nexus),
         color = TextoTerciario,
         fontSize = 10.sp,
         fontFamily = FontFamily.Monospace,
         letterSpacing = 3.sp,
     )
     Text(
-        text = "OPERATIONS",
+        text = stringResource(R.string.operations),
         color = Color.White,
         fontSize = 30.sp,
         fontWeight = FontWeight.Black,
@@ -274,7 +275,7 @@ private fun NewIncidentButton(
         }
         Spacer(Modifier.height(if (compacto) 6.dp else 12.dp))
         Text(
-            text = "NEW INCIDENT",
+            text = stringResource(R.string.new_incident),
             color = Color.White,
             fontSize = if (compacto) 15.sp else 18.sp,
             fontWeight = FontWeight.Black,
@@ -324,7 +325,7 @@ private fun ContinueIncidentButton(
             Spacer(Modifier.height(10.dp))
         }
         Text(
-            text = "CONTINUE ACTIVE INCIDENT",
+            text = stringResource(R.string.continue_active_incident),
             color = TextoTerciario,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -338,13 +339,13 @@ private fun ContinueIncidentButton(
                 fontWeight = FontWeight.Black,
             )
             Text(
-                text = "Started " + formatStartTime(startedAtMillis),
+                text = stringResource(R.string.started, formatStartTime(startedAtMillis)),
                 color = TextoTerciario,
                 fontSize = 11.sp,
             )
         } else {
             Text(
-                text = "No active incident",
+                text = stringResource(R.string.no_active_incident),
                 color = TextoDeshabilitado,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -417,7 +418,7 @@ private fun EmergencyButton(sosActive: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = if (sosActive) "SOS ACTIVE — TAP TO CANCEL" else "EMERGENCY",
+            text = if (sosActive) stringResource(R.string.sos_active_tap_to_cancel) else stringResource(R.string.emergency_2),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Black,

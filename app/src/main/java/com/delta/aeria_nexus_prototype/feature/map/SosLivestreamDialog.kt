@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.map
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,19 +39,19 @@ fun SosLivestreamDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Warning, contentDescription = null, tint = RojoCritico) },
-        title = { Text("SOS active", color = RojoCritico, fontWeight = FontWeight.Black) },
+        title = { Text(stringResource(R.string.sos_active), color = RojoCritico, fontWeight = FontWeight.Black) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 agente.ficha?.let { Text(lineaDeLaFicha(it), fontWeight = FontWeight.Bold) }
                 agente.sosTelefonoUid?.let { uid ->
                     BotonDirecto(
-                        texto = if (ambos) "VIEW PHONE LIVESTREAM" else "VIEW LIVESTREAM",
+                        texto = if (ambos) stringResource(R.string.view_phone_livestream) else stringResource(R.string.view_livestream),
                         onClick = { onOpenLivestream(uid) },
                     )
                 }
                 agente.sosBodycamUid?.let { uid ->
                     BotonDirecto(
-                        texto = if (ambos) "VIEW BODYCAM LIVESTREAM" else "VIEW LIVESTREAM",
+                        texto = if (ambos) stringResource(R.string.view_bodycam_livestream) else stringResource(R.string.view_livestream),
                         onClick = { onOpenLivestream(uid) },
                     )
                 }
@@ -58,7 +60,7 @@ fun SosLivestreamDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("CLOSE")
+                Text(stringResource(R.string.close_2))
             }
         },
     )

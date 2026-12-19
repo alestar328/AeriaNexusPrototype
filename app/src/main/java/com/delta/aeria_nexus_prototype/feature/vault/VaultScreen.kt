@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.feature.vault
 
+import com.delta.aeria_nexus_prototype.ui.textos.texto
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,8 +96,7 @@ fun VaultScreen(
             // Solo pasa si el primer desbloqueo no pudo crearla: se reintenta en el siguiente.
             !uiState.configurada -> CardSurface {
                 Text(
-                    text = "The vault is created with your PIN when you unlock the app. " +
-                        "Lock the app and unlock it again.",
+                    text = stringResource(R.string.the_vault_is_created_with_your_pin_when),
                     modifier = Modifier.padding(16.dp),
                     color = TextoSecundario,
                     fontSize = 14.sp,
@@ -116,9 +118,9 @@ fun VaultScreen(
             !uiState.desbloqueada -> {
                 PasswordForm(
                     descripcion = if (uiState.conPin) {
-                        "Enter your PIN to review the evidence stored on this device."
+                        stringResource(R.string.enter_your_pin_to_review_the_evidence_st)
                     } else {
-                        "Enter your vault password to review the evidence stored on this device."
+                        stringResource(R.string.enter_your_vault_password_to_review_the)
                     },
                     conPin = uiState.conPin,
                     trabajando = uiState.trabajando,
@@ -127,7 +129,7 @@ fun VaultScreen(
                 )
                 // Una boveda de PIN no tiene contrasena aparte que olvidar.
                 if (!uiState.conPin) Text(
-                    text = "Forgot password?",
+                    text = stringResource(R.string.forgot_password),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
@@ -171,19 +173,19 @@ fun VaultScreen(
 private fun VaultHeader(desbloqueada: Boolean, onBack: () -> Unit, onBloquear: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextoSecundario)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextoSecundario)
         }
         Spacer(Modifier.width(4.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = "AERIA NEXUS",
+                text = stringResource(R.string.aeria_nexus),
                 color = TextoTerciario,
                 fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace,
                 letterSpacing = 3.sp,
             )
             Text(
-                text = "EVIDENCE VAULT",
+                text = stringResource(R.string.evidence_vault),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
@@ -201,13 +203,13 @@ private fun VaultHeader(desbloqueada: Boolean, onBack: () -> Unit, onBloquear: (
         ) {
             Icon(
                 imageVector = if (desbloqueada) Icons.Filled.LockOpen else Icons.Filled.Lock,
-                contentDescription = if (desbloqueada) "Lock vault" else null,
+                contentDescription = if (desbloqueada) stringResource(R.string.lock_vault) else null,
                 tint = color,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
-                text = if (desbloqueada) "LOCK" else "SEALED",
+                text = if (desbloqueada) stringResource(R.string.lock) else stringResource(R.string.sealed_2),
                 color = color,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -237,7 +239,7 @@ private fun PasswordForm(
 
             PasswordField(
                 value = contrasena,
-                placeholder = if (conPin) "PIN" else "Vault password",
+                placeholder = if (conPin) stringResource(R.string.pin) else stringResource(R.string.vault_password),
                 teclado = if (conPin) KeyboardType.NumberPassword else KeyboardType.Password,
                 onValueChange = { contrasena = it },
             )
@@ -270,7 +272,7 @@ private fun PasswordForm(
                 if (trabajando) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
                 } else {
-                    Text(text = "UNLOCK", fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(text = stringResource(R.string.unlock), fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
             }
         }
@@ -315,7 +317,7 @@ private fun EvidenceList(
 ) {
     if (evidencias.isEmpty() && pendientes.isEmpty() && deBodycam.isEmpty()) {
         Text(
-            text = "No evidence captured with this phone yet.",
+            text = stringResource(R.string.no_evidence_captured_with_this_phone_yet),
             color = TextoSecundario,
             fontSize = 14.sp,
         )
@@ -328,7 +330,7 @@ private fun EvidenceList(
             item { Text(text = mensajeError, color = RojoSuave, fontSize = 13.sp) }
         }
         if (pendientes.isNotEmpty()) {
-            item { Apartado("Pending categorization") }
+            item { Apartado(stringResource(R.string.pending_categorization)) }
             // Las claves llevan prefijo porque un LazyColumn las exige unicas en
             // TODA la lista, no dentro de cada items(). Un fichero recien traido
             // esta en los dos apartados a la vez —sellado en la boveda y pendiente
@@ -337,14 +339,14 @@ private fun EvidenceList(
             items(pendientes, key = { "pendiente:${it.fileName}" }) { fila ->
                 RawEvidenceRow(fila = fila, onCategorizar = { onCategorizar(fila) })
             }
-            item { Apartado("Vault") }
+            item { Apartado(stringResource(R.string.vault)) }
         }
         items(evidencias, key = { "boveda:${it.name}" }) { evidencia ->
             EvidenceRow(evidencia, onTranscripcion = { evidencia.transcript?.let(onTranscripcion) })
         }
         // Al final y aparte: no son evidencia de este telefono, solo su texto.
         if (deBodycam.isNotEmpty()) {
-            item { Apartado("Bodycam transcripts") }
+            item { Apartado(stringResource(R.string.bodycam_transcripts)) }
             items(deBodycam, key = { "bodycam:${it.transcript}" }) { transcripcion ->
                 BodycamTranscriptRow(transcripcion, onAbrir = { onTranscripcion(transcripcion.transcript) })
             }
@@ -392,14 +394,14 @@ private fun RawEvidenceRow(fila: RawEvidenceEntity, onCategorizar: () -> Unit) {
                     text = if (fila.recordedAtMillis > 0) {
                         FORMATO_GRABACION.format(java.util.Date(fila.recordedAtMillis))
                     } else {
-                        "No recording date"
+                        stringResource(R.string.no_recording_date)
                     },
                     color = TextoPrincipal,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "${fila.source.label}  ·  ${fila.originalName}",
+                    text = "${fila.source.texto()}  ·  ${fila.originalName}",
                     color = TextoTerciario,
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
@@ -407,7 +409,7 @@ private fun RawEvidenceRow(fila: RawEvidenceEntity, onCategorizar: () -> Unit) {
                 )
             }
             Text(
-                text = "CATEGORIZE",
+                text = stringResource(R.string.categorize),
                 modifier = Modifier
                     .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(6.dp))
                     .border(1.dp, BordeSutil, RoundedCornerShape(6.dp))
@@ -463,14 +465,14 @@ private fun EvidenceRow(evidencia: VaultRepository.VaultItem, onTranscripcion: (
                     )
                 }
                 if (evidencia.openable && evidencia.transcript != null) {
-                    Chip(texto = "TEXT", color = AzulClaro, onClick = onTranscripcion)
+                    Chip(texto = stringResource(R.string.text), color = AzulClaro, onClick = onTranscripcion)
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
                     text = when {
-                        !evidencia.openable -> "NO KEY"
-                        abierta -> "HIDE"
-                        else -> "OPEN"
+                        !evidencia.openable -> stringResource(R.string.no_key)
+                        abierta -> stringResource(R.string.hide)
+                        else -> stringResource(R.string.open)
                     },
                     modifier = Modifier
                         .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(6.dp))
@@ -518,16 +520,16 @@ private fun BodycamTranscriptRow(transcripcion: VaultRepository.BodycamTranscrip
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "Received ${transcripcion.receivedAt}",
+                    text = stringResource(R.string.received_2, transcripcion.receivedAt),
                     color = TextoTerciario,
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
                 )
             }
             if (transcripcion.openable) {
-                Chip(texto = "TEXT", color = AmarilloAviso, onClick = onAbrir)
+                Chip(texto = stringResource(R.string.text), color = AmarilloAviso, onClick = onAbrir)
             } else {
-                Text(text = "NO KEY", color = TextoTerciario, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.no_key), color = TextoTerciario, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -549,7 +551,8 @@ private fun Chip(texto: String, color: Color, onClick: () -> Unit) {
     )
 }
 
+@Composable
 private fun tamanoLegible(bytes: Long): String = when {
-    bytes >= 1024 * 1024 -> "${bytes / (1024 * 1024)} MB"
-    else -> "${bytes / 1024} KB"
+    bytes >= 1024 * 1024 -> stringResource(R.string.mb, bytes / (1024 * 1024))
+    else -> stringResource(R.string.kb, bytes / 1024)
 }

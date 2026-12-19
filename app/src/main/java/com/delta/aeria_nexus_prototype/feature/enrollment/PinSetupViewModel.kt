@@ -1,5 +1,8 @@
 package com.delta.aeria_nexus_prototype.feature.enrollment
 
+import androidx.annotation.StringRes
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.identity.CredentialRepository
@@ -107,17 +110,17 @@ class PinSetupViewModel(
         val propuesto = pinPropuesto
         if (propuesto == null) {
             val motivo = PoliticaPin.motivoDeRechazo(escrito)
-            if (motivo != null) return SiguientePaso(error = motivo)
+            if (motivo != null) return SiguientePaso(error = tx(motivo))
             pinPropuesto = escrito
             return SiguientePaso(confirmando = true)
         }
 
         pinPropuesto = null
         if (escrito != propuesto) {
-            return SiguientePaso(error = "PINs did not match. Start again.")
+            return SiguientePaso(error = tx(R.string.pins_did_not_match_start_again))
         }
         if (!pinLocal.establecer(escrito)) {
-            return SiguientePaso(error = "Could not store the PIN on this phone.")
+            return SiguientePaso(error = tx(R.string.could_not_store_the_pin_on_this_phone))
         }
         return SiguientePaso(establecido = true)
     }
@@ -177,10 +180,12 @@ class PinSetupViewModel(
  */
 internal object PoliticaPin {
 
-    fun motivoDeRechazo(pin: String): String? {
-        if (pin.length != IdentityRepository.PIN_LENGTH) return "The PIN must have six digits."
-        if (pin.all { it == pin.first() }) return "Do not use the same digit six times."
-        if (esConsecutivo(pin)) return "Do not use consecutive digits."
+    /** El texto (de strings.xml) que explica por que no vale; null si vale. */
+    @StringRes
+    fun motivoDeRechazo(pin: String): Int? {
+        if (pin.length != IdentityRepository.PIN_LENGTH) return R.string.the_pin_must_have_six_digits
+        if (pin.all { it == pin.first() }) return R.string.do_not_use_the_same_digit_six_times
+        if (esConsecutivo(pin)) return R.string.do_not_use_consecutive_digits
         return null
     }
 

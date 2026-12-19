@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.activeincident
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -240,7 +242,7 @@ private fun CameraControls(
                 Icon(
                     Icons.Filled.Close,
                     // Grabando, cerrar no descarta nada: para y guarda.
-                    contentDescription = if (isRecording) "Stop and save" else "Close camera",
+                    contentDescription = if (isRecording) stringResource(R.string.stop_and_save) else stringResource(R.string.close_camera),
                     tint = Color.White,
                 )
             }
@@ -275,7 +277,7 @@ private fun RecIndicator(recordingSeconds: Int) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "REC ${formatSeconds(recordingSeconds)}",
+            text = stringResource(R.string.rec_2, formatSeconds(recordingSeconds)),
             color = Color.White,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -286,7 +288,7 @@ private fun RecIndicator(recordingSeconds: Int) {
 
 @Composable
 private fun RecordButton(isRecording: Boolean, onClick: () -> Unit) {
-    val descripcion = if (isRecording) "Stop recording" else "Start recording"
+    val descripcion = if (isRecording) stringResource(R.string.stop_recording) else stringResource(R.string.start_recording)
     Box(
         modifier = Modifier
             .size(80.dp)
@@ -325,7 +327,7 @@ private fun SosButton(onClick: () -> Unit) {
         Icon(Icons.Filled.Warning, contentDescription = null, tint = Color.White)
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "SOS",
+            text = stringResource(R.string.sos),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Black,

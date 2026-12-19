@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.bodycam
 
+import com.delta.aeria_nexus_prototype.R
+import com.delta.aeria_nexus_prototype.ui.textos.tx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.delta.aeria_nexus_prototype.data.BodycamRepository
@@ -116,7 +118,7 @@ class BodycamControllerViewModel(
                         // Un error (por ejemplo bodycam sin WiFi al pedir el
                         // stream) anula la apertura automatica del visor.
                         livestreamRequested = false
-                        showFeedback("Bodycam: ${respuesta.removePrefix("ERROR:")}")
+                        showFeedback(tx(R.string.bodycam_2, respuesta.removePrefix("ERROR:")))
                     }
                 }
             }
@@ -146,7 +148,7 @@ class BodycamControllerViewModel(
             }
             CambioDePin.PIN_ACTUAL_INCORRECTO -> {
                 val quedan = identidad.status.value.attemptsLeft
-                _uiState.update { it.copy(errorDePin = "Wrong PIN. $quedan attempt(s) left.") }
+                _uiState.update { it.copy(errorDePin = tx(R.string.wrong_pin_attempt_s_left, quedan)) }
             }
             // Agotados los intentos, la app se bloquea como en el desbloqueo.
             else -> _uiState.update { it.copy(pinPara = null, errorDePin = null) }

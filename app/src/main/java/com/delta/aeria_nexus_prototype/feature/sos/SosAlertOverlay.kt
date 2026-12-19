@@ -1,5 +1,6 @@
 package com.delta.aeria_nexus_prototype.feature.sos
 
+import androidx.compose.ui.res.stringResource
 import android.media.MediaPlayer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -73,19 +74,19 @@ fun SosAlertOverlay(
                 )
             },
             title = {
-                Text("Emergency", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.emergency), color = Color.White, fontWeight = FontWeight.ExtraBold)
             },
             text = {
                 Column {
                     Text(
-                        text = "Officer ${alerta.officer.ifEmpty { "(unknown)" }} — status: Emergency",
+                        text = stringResource(R.string.officer_status_emergency, alerta.officer.ifEmpty { "(unknown)" }),
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Started: ${formatTime(alerta.startedAtMillis)}",
+                        text = stringResource(R.string.started_2, formatTime(alerta.startedAtMillis)),
                         color = TextoSecundario,
                         fontSize = 13.sp,
                     )
@@ -93,7 +94,7 @@ fun SosAlertOverlay(
                     val longitud = alerta.longitude
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Location: ${formatCoords(latitud, longitud)}",
+                            text = stringResource(R.string.location_3, formatCoords(latitud, longitud)),
                             color = TextoSecundario,
                             fontSize = 13.sp,
                             modifier = Modifier.weight(1f),
@@ -113,7 +114,7 @@ fun SosAlertOverlay(
                             ) {
                                 Icon(
                                     Icons.Filled.Map,
-                                    contentDescription = "Ver ubicacion en el mapa",
+                                    contentDescription = stringResource(R.string.ver_ubicacion_en_el_mapa),
                                     tint = AzulClaro,
                                     modifier = Modifier.size(24.dp),
                                 )
@@ -132,12 +133,12 @@ fun SosAlertOverlay(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RojoAlerta),
                 ) {
-                    Text("Accept & view live", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.accept_view_live), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = viewModel::dismissAlert) {
-                    Text("Dismiss", color = Color.White.copy(alpha = 0.55f))
+                    Text(stringResource(R.string.dismiss), color = Color.White.copy(alpha = 0.55f))
                 }
             },
         )
@@ -149,20 +150,18 @@ fun SosAlertOverlay(
             containerColor = FondoAlerta,
             shape = RoundedCornerShape(18.dp),
             title = {
-                Text("Signal cut", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                Text(stringResource(R.string.signal_cut_2), color = Color.White, fontWeight = FontWeight.ExtraBold)
             },
             text = {
                 Text(
-                    text = "Officer ${corte.officer.ifEmpty { "(unknown)" }} cut the signal at " +
-                        "${formatTime(corte.timestampMillis)}\n" +
-                        "Last location: ${formatCoords(corte.latitude, corte.longitude)}",
+                    text = stringResource(R.string.officer_cut_the_signal_at_last_location, corte.officer.ifEmpty { "(unknown)" }, formatTime(corte.timestampMillis), formatCoords(corte.latitude, corte.longitude)),
                     color = TextoSecundario,
                     fontSize = 14.sp,
                 )
             },
             confirmButton = {
                 TextButton(onClick = viewModel::dismissSignalCut) {
-                    Text("Close", color = Color.White)
+                    Text(stringResource(R.string.close), color = Color.White)
                 }
             },
         )
@@ -193,9 +192,10 @@ private fun formatTime(millis: Long): String =
         .atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
 
+@Composable
 private fun formatCoords(latitude: Double?, longitude: Double?): String =
     if (latitude != null && longitude != null) {
         "%.5f, %.5f".format(latitude, longitude)
     } else {
-        "unknown"
+        stringResource(R.string.unknown)
     }

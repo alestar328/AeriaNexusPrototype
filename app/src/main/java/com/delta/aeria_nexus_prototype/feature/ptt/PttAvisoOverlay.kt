@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.ptt
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -104,7 +106,7 @@ fun PttAvisoOverlay(viewModel: PttAvisoViewModel, margenSuperior: Dp = 0.dp) {
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "Canal abierto — se escucha por el altavoz",
+                        text = stringResource(R.string.canal_abierto_se_escucha_por_el_altavoz),
                         color = TextoSecundario,
                         fontSize = 12.sp,
                     )

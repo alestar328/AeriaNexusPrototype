@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.profile
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -104,14 +106,14 @@ fun ProfileScreen(
     ) {
         Column {
             Text(
-                text = "AERIA NEXUS",
+                text = stringResource(R.string.aeria_nexus),
                 color = TextoTerciario,
                 fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace,
                 letterSpacing = 3.sp,
             )
             Text(
-                text = "PROFILE",
+                text = stringResource(R.string.profile),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
@@ -120,17 +122,17 @@ fun ProfileScreen(
 
         AvatarCard(profile)
 
-        SectionLabel("Evidence Vault")
+        SectionLabel(stringResource(R.string.evidence_vault_2))
         VaultRow(onOpenVault)
 
-        SectionLabel("Officer Information")
+        SectionLabel(stringResource(R.string.officer_information))
         CardSurface {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 val filas = listOf(
-                    "AeriaOne ID" to profile.userId,
-                    "Agency" to profile.tenant,
-                    "Unit" to profile.unidad,
-                    "Rank" to profile.rango,
+                    stringResource(R.string.aeriaone_id) to profile.userId,
+                    stringResource(R.string.agency) to profile.tenant,
+                    stringResource(R.string.unit_2) to profile.unidad,
+                    stringResource(R.string.rank) to profile.rango,
                 ).filter { it.second.isNotBlank() }
                 filas.forEachIndexed { i, (etiqueta, valor) ->
                     InfoRow(etiqueta, valor, mono = etiqueta == "AeriaOne ID", isLast = i == filas.lastIndex)
@@ -138,34 +140,33 @@ fun ProfileScreen(
             }
         }
 
-        SectionLabel("Device & Connections")
+        SectionLabel(stringResource(R.string.device_connections))
         CardSurface {
             Column(Modifier.padding(horizontal = 16.dp)) {
-                InfoRow("Device ID", profile.deviceId, mono = true)
-                ConnectionRow("Bodycam", profile.bodycamConectada)
-                ConnectionRow("FalconOne", profile.gafasConectadas)
-                InfoRow("App Version", profile.versionDeLaApp, mono = true, isLast = true)
+                InfoRow(stringResource(R.string.device_id), profile.deviceId, mono = true)
+                ConnectionRow(stringResource(R.string.bodycam_3), profile.bodycamConectada)
+                ConnectionRow(stringResource(R.string.falconone_2), profile.gafasConectadas)
+                InfoRow(stringResource(R.string.app_version), profile.versionDeLaApp, mono = true, isLast = true)
             }
         }
         PolicyNote(
-            "GPS is enabled by agency policy. Evidence is automatically geotagged. " +
-                "Officer breadcrumb tracking is admin-controlled.",
+            stringResource(R.string.gps_is_enabled_by_agency_policy_evidence),
         )
 
-        SectionLabel("Emergency")
+        SectionLabel(stringResource(R.string.emergency))
         CardSurface {
             SelectorTonoSos(tono = tonoSos, onCambiar = onCambiarTonoSos)
         }
 
         // Al final y no arriba: son acciones de una vez por turno, y la de terminar
         // no debe quedar donde se pulsa buscando otra cosa.
-        SectionLabel("Session")
+        SectionLabel(stringResource(R.string.session_2))
         CardSurface {
             Column {
                 SessionRow(
                     icon = Icons.Filled.Pin,
-                    title = "Change PIN",
-                    subtitle = "Asks for your current PIN first",
+                    title = stringResource(R.string.change_pin),
+                    subtitle = stringResource(R.string.asks_for_your_current_pin_first),
                     color = TextoPrincipal,
                     enabled = true,
                     onClick = onChangePin,
@@ -173,8 +174,8 @@ fun ProfileScreen(
                 HorizontalDivider(color = BordeMuySutil)
                 SessionRow(
                     icon = Icons.Filled.Videocam,
-                    title = "Bodycam PIN",
-                    subtitle = "For signing in on the bodycam without your phone",
+                    title = stringResource(R.string.bodycam_pin_2),
+                    subtitle = stringResource(R.string.for_signing_in_on_the_bodycam_without_yo),
                     color = TextoPrincipal,
                     enabled = true,
                     onClick = onBodycamPin,
@@ -182,8 +183,8 @@ fun ProfileScreen(
                 HorizontalDivider(color = BordeMuySutil)
                 SessionRow(
                     icon = Icons.Filled.History,
-                    title = "Audit log",
-                    subtitle = "Security events recorded on this phone",
+                    title = stringResource(R.string.audit_log_2),
+                    subtitle = stringResource(R.string.security_events_recorded_on_this_phone),
                     color = TextoPrincipal,
                     enabled = true,
                     onClick = onOpenAuditLog,
@@ -191,11 +192,11 @@ fun ProfileScreen(
                 HorizontalDivider(color = BordeMuySutil)
                 SessionRow(
                     icon = Icons.AutoMirrored.Filled.Logout,
-                    title = "End shift",
+                    title = stringResource(R.string.end_shift),
                     subtitle = if (sosActivo) {
-                        "Unavailable during an emergency"
+                        stringResource(R.string.unavailable_during_an_emergency)
                     } else {
-                        "Locks the app, seals the vault and releases the bodycam"
+                        stringResource(R.string.locks_the_app_seals_the_vault_and_releas)
                     },
                     color = RojoSuave,
                     enabled = !sosActivo,
@@ -208,11 +209,10 @@ fun ProfileScreen(
     if (confirmandoFinDeTurno) {
         AlertDialog(
             onDismissRequest = { confirmandoFinDeTurno = false },
-            title = { Text("End shift?") },
+            title = { Text(stringResource(R.string.end_shift_2)) },
             text = {
                 Text(
-                    "The app locks and asks for your PIN again. The evidence vault is sealed " +
-                        "and the bodycam stops acting on your behalf.",
+                    stringResource(R.string.the_app_locks_and_asks_for_your_pin_agai),
                 )
             },
             confirmButton = {
@@ -222,13 +222,13 @@ fun ProfileScreen(
                         onEndShift()
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("END SHIFT", color = RojoSuave, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.end_shift_3), color = RojoSuave, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { confirmandoFinDeTurno = false },
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("CANCEL") }
+                ) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -324,9 +324,9 @@ private fun VaultRow(onOpenVault: () -> Unit) {
     val configurada by EvidenceVault.configurada.collectAsStateWithLifecycle()
     val desbloqueada by EvidenceVault.desbloqueada.collectAsStateWithLifecycle()
     val estado = when {
-        !configurada -> "Not set up"
-        desbloqueada -> "Unlocked"
-        else -> "Sealed"
+        !configurada -> stringResource(R.string.not_set_up)
+        desbloqueada -> stringResource(R.string.unlocked)
+        else -> stringResource(R.string.sealed)
     }
     val color = if (desbloqueada) VerdeOk else TextoTerciario
 
@@ -348,13 +348,13 @@ private fun VaultRow(onOpenVault: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Captured evidence",
+                    text = stringResource(R.string.captured_evidence),
                     color = TextoPrincipal,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "Photos, video and audio stay encrypted on this phone",
+                    text = stringResource(R.string.photos_video_and_audio_stay_encrypted_on),
                     color = TextoTerciario,
                     fontSize = 11.sp,
                 )
@@ -368,7 +368,7 @@ private fun VaultRow(onOpenVault: () -> Unit) {
             )
             Icon(
                 Icons.Filled.ChevronRight,
-                contentDescription = "Open evidence vault",
+                contentDescription = stringResource(R.string.open_evidence_vault),
                 tint = TextoTerciario,
                 modifier = Modifier.size(18.dp),
             )
@@ -430,7 +430,7 @@ private fun ConnectionRow(label: String, connected: Boolean) {
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = if (connected) "Connected" else "Disconnected",
+            text = if (connected) stringResource(R.string.connected_2) else stringResource(R.string.disconnected_2),
             color = color,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,

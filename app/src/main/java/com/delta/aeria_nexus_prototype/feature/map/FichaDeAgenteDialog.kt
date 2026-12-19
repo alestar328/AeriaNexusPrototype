@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.map
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -22,21 +24,21 @@ import com.delta.aeria_nexus_prototype.ui.theme.TextoSecundario
 fun FichaDeAgenteDialog(ficha: FichaDeAgente?, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(ficha?.nombre ?: "Unknown officer", fontWeight = FontWeight.Bold) },
+        title = { Text(ficha?.nombre ?: stringResource(R.string.unknown_officer), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (ficha == null) {
-                    Text("No details from Nexus yet.", color = TextoSecundario)
+                    Text(stringResource(R.string.no_details_from_nexus_yet), color = TextoSecundario)
                 } else {
-                    Text("Badge: ${ficha.placa.ifBlank { "—" }}")
-                    Text("Rank: ${ficha.rango.ifBlank { "—" }}")
-                    if (ficha.unidad.isNotBlank()) Text("Unit: ${ficha.unidad}", color = TextoSecundario)
+                    Text(stringResource(R.string.badge_2, ficha.placa.ifBlank { "—" }))
+                    Text(stringResource(R.string.rank_2, ficha.rango.ifBlank { "—" }))
+                    if (ficha.unidad.isNotBlank()) Text(stringResource(R.string.unit, ficha.unidad), color = TextoSecundario)
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("CLOSE") }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close_2)) }
         },
     )
 }

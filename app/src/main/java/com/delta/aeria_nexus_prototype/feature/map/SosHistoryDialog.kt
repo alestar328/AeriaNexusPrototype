@@ -1,5 +1,7 @@
 package com.delta.aeria_nexus_prototype.feature.map
 
+import com.delta.aeria_nexus_prototype.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,12 +51,12 @@ fun SosHistoryDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Warning, contentDescription = null, tint = RojoCritico) },
-        title = { Text("SOS history ($total)", fontWeight = FontWeight.Black) },
+        title = { Text(stringResource(R.string.sos_history, total), fontWeight = FontWeight.Black) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OrigenDeLaLista(fromServer = fromServer, loading = loading)
                 if (items.isEmpty()) {
-                    Text("No SOS recorded", color = TextoSecundario, fontSize = 14.sp)
+                    Text(stringResource(R.string.no_sos_recorded), color = TextoSecundario, fontSize = 14.sp)
                 } else {
                     LazyColumn(
                         modifier = Modifier.heightIn(max = 420.dp),
@@ -67,12 +69,12 @@ fun SosHistoryDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("CLOSE")
+                Text(stringResource(R.string.close_2))
             }
         },
         dismissButton = {
             TextButton(onClick = onRefresh, enabled = !loading, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("REFRESH")
+                Text(stringResource(R.string.refresh))
             }
         },
     )
@@ -86,7 +88,7 @@ private fun OrigenDeLaLista(fromServer: Boolean, loading: Boolean) {
             Spacer(Modifier.width(8.dp))
         }
         Text(
-            text = if (fromServer) "From AeriaOne" else "Server unreachable — this phone's record only",
+            text = if (fromServer) stringResource(R.string.from_aeriaone) else stringResource(R.string.server_unreachable_this_phone_s_record_o),
             color = TextoTerciario,
             fontSize = 12.sp,
         )
@@ -104,7 +106,7 @@ private fun FilaSos(item: SosHistoryItem) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Agent ${item.officer.ifBlank { "unknown" }}",
+                text = stringResource(R.string.agent, item.officer.ifBlank { "unknown" }),
                 color = TextoPrincipal,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
